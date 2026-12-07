@@ -384,7 +384,7 @@ app.use("/api/v1", auditMiddleware);
 
 
 // =========================================================
-// CSRF TOKEN ENDPOINT
+// CSRF TOKEN ENDPOINT Yes
 // =========================================================
 
 app.get("/api/v1/csrf", (req, res) => {
