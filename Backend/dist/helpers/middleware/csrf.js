@@ -13,11 +13,14 @@ exports.CSRF_COOKIE = "csrf-token";
 exports.CSRF_HEADER = "x-csrf-token";
 const TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
 function csrfSecret() {
-    return (process.env.CSRF_SECRET ||
+    const secret = process.env.CSRF_SECRET ||
         process.env.SESSION_SECRET ||
-        process.env.JWT_SECRET ||
         process.env.JWT_SECRET_TOKEN ||
-        "dev-csrf-secret");
+        process.env.JWT_ACCESS_SECRET;
+    if (!secret) {
+        throw new Error("CSRF_SECRET is not configured");
+    }
+    return secret;
 }
 function readCookie(req, name) {
     const raw = req.headers.cookie;
@@ -25,50 +28,72 @@ function readCookie(req, name) {
         return "";
     for (const part of raw.split(";")) {
         const [key, ...rest] = part.trim().split("=");
-        if (key === name)
-            return decodeURIComponent(rest.join("="));
+        if (key === name) {
+            try {
+                return decodeURIComponent(rest.join("="));
+            }
+            catch (_a) {
+                return "";
+            }
+        }
     }
     return "";
 }
 function cookieSecure(req) {
-    const forwarded = String(req.headers["x-forwarded-proto"] || "")
+    const forwardedProto = String(req.headers["x-forwarded-proto"] || "")
         .split(",")[0]
-        .trim();
-    return req.secure || forwarded === "https";
+        .trim()
+        .toLowerCase();
+    return req.secure || forwardedProto === "https";
 }
 function sign(payload) {
-    return (0, crypto_1.createHmac)("sha256", csrfSecret()).update(payload).digest("hex");
+    return (0, crypto_1.createHmac)("sha256", csrfSecret())
+        .update(payload)
+        .digest("hex");
 }
 function safeEqual(left, right) {
     const a = Buffer.from(left);
     const b = Buffer.from(right);
-    if (a.length !== b.length)
+    if (a.length !== b.length) {
         return false;
+    }
     return (0, crypto_1.timingSafeEqual)(a, b);
 }
-/** Signed token: issuedAt.nonce.hmac — works without cookies (mobile / cross-site). */
+/**
+ * Token format:
+ * issuedAt.nonce.signature
+ */
 function createSignedCsrfToken() {
     const issuedAt = Date.now().toString(36);
     const nonce = (0, crypto_1.randomBytes)(16).toString("hex");
     const payload = `${issuedAt}.${nonce}`;
-    return `${payload}.${sign(payload)}`;
+    const signature = sign(payload);
+    return `${payload}.${signature}`;
 }
 function isValidCsrfToken(token) {
     if (!token)
         return false;
     const parts = token.split(".");
-    if (parts.length !== 3)
+    if (parts.length !== 3) {
         return false;
-    const [issuedAt, nonce, mac] = parts;
-    if (!issuedAt || !nonce || !mac)
+    }
+    const [issuedAt, nonce, signature] = parts;
+    if (!issuedAt || !nonce || !signature) {
         return false;
+    }
     const payload = `${issuedAt}.${nonce}`;
-    const expected = sign(payload);
-    if (!safeEqual(expected, mac))
+    const expectedSignature = sign(payload);
+    if (!safeEqual(expectedSignature, signature)) {
         return false;
-    const age = Date.now() - parseInt(issuedAt, 36);
-    if (!Number.isFinite(age) || age < 0 || age > TOKEN_TTL_MS)
+    }
+    const timestamp = parseInt(issuedAt, 36);
+    if (!Number.isFinite(timestamp)) {
         return false;
+    }
+    const age = Date.now() - timestamp;
+    if (age < 0 || age > TOKEN_TTL_MS) {
+        return false;
+    }
     return true;
 }
 function issueCsrfToken(req, res) {
@@ -79,35 +104,60 @@ function issueCsrfToken(req, res) {
         secure,
         sameSite: secure ? "none" : "lax",
         path: "/",
+        maxAge: TOKEN_TTL_MS,
     });
+    res.locals.csrfToken = token;
     return token;
 }
 function currentOrNewCsrf(req, res) {
-    const fromCookie = readCookie(req, exports.CSRF_COOKIE);
-    if (fromCookie && isValidCsrfToken(fromCookie))
-        return fromCookie;
-    const fromLocals = res.locals.csrfToken;
-    if (fromLocals && isValidCsrfToken(fromLocals))
-        return fromLocals;
+    const cookieToken = readCookie(req, exports.CSRF_COOKIE);
+    if (cookieToken && isValidCsrfToken(cookieToken)) {
+        res.locals.csrfToken = cookieToken;
+        return cookieToken;
+    }
+    const localToken = res.locals.csrfToken;
+    if (localToken && isValidCsrfToken(localToken)) {
+        return localToken;
+    }
     return issueCsrfToken(req, res);
 }
 function csrfProtection(req, res, next) {
     var _a;
+    /**
+     * GET / HEAD / OPTIONS
+     * -------------------
+     * Issue or reuse a CSRF token.
+     */
     if (SAFE_METHODS.has(req.method)) {
-        const existing = readCookie(req, exports.CSRF_COOKIE);
-        res.locals.csrfToken =
-            existing && isValidCsrfToken(existing) ? existing : issueCsrfToken(req, res);
+        const cookieToken = readCookie(req, exports.CSRF_COOKIE);
+        if (cookieToken && isValidCsrfToken(cookieToken)) {
+            res.locals.csrfToken = cookieToken;
+        }
+        else {
+            issueCsrfToken(req, res);
+        }
         next();
         return;
     }
+    /**
+     * POST / PUT / PATCH / DELETE
+     */
     const cookieToken = readCookie(req, exports.CSRF_COOKIE);
-    const headerToken = (_a = req.get(exports.CSRF_HEADER)) !== null && _a !== void 0 ? _a : "";
-    // Prefer classic double-submit when the browser sent the cookie.
-    if (cookieToken && headerToken && safeEqual(cookieToken, headerToken)) {
+    const headerToken = ((_a = req.get(exports.CSRF_HEADER)) === null || _a === void 0 ? void 0 : _a.trim()) || "";
+    /**
+     * Browser:
+     * cookie + x-csrf-token must match.
+     */
+    if (cookieToken &&
+        headerToken &&
+        safeEqual(cookieToken, headerToken)) {
         next();
         return;
     }
-    // Mobile / cross-site: cookie often dropped; accept a still-valid signed header token.
+    /**
+     * Mobile / Expo / cross-site:
+     * allow signed token in header even when cookie is unavailable.
+     */
     if (headerToken && isValidCsrfToken(headerToken)) {
         next();
         return;

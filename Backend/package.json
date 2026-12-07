@@ -13,11 +13,12 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "prisma:seed": "ts-node --transpile-only prisma/seed.ts",
-    "seed": "npm run prisma:seed"
+      "prisma:seed": "ts-node --transpile-only prisma/seed.ts",
+    "seed": "npm run prisma:seed",
+    "seed:cms": "ts-node --transpile-only prisma/seed-cms.ts"
   },
   "prisma": {
-    "seed": "ts-node --transpile-only prisma/seed.ts"
+     "seed": "ts-node --transpile-only prisma/seed.ts"
   },
   "keywords": [],
   "author": "",
