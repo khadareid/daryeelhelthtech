@@ -8,7 +8,7 @@ const frontendBase = () => {
   const fromEnv = (process.env.FRONTEND_URL || "").replace(/"/g, "").trim();
   return (
     fromEnv ||
-    "https://daryeelhelthtech.vercel.app"
+    "https://daryeelhelthtech-coral.vercel.app"
   ).replace(/\/$/, "");
 };
 
