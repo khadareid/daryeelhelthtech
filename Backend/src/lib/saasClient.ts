@@ -17,7 +17,7 @@ export type SaaSJson = {
 };
 
 const DEFAULT_SAAS_HOST =
-  "https://daryeelsaashealthtech-api-seven.vercel.app/api/v1";
+  "https://caredaryeelhealthapi.vercel.app/api/v1";
 
 function isLocalSaasUrl(url: string) {
   return /localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(url);

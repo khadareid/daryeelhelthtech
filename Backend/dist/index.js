@@ -113,12 +113,10 @@ const allowedOrigins = [
     "http://localhost:5174",
     "http://localhost:8081",
     "http://localhost:8082",
-    // Production frontends
-    "https://daryeelhelthtech.vercel.app",
-    "https://daryeel-saas-healthtech-six.vercel.app",
+    // Production frontends 
+    "https://caredaryeelhealth.vercel.app",
     // Legacy / alternate spellings
-    "https://daryeel-healthtech.vercel.app",
-    "https://daryeel-healthtech-gamma.vercel.app",
+    "https://daryeelhelthtech-coral.vercel.app",
     process.env.FRONTEND_URL,
     ...(process.env.CORS_ORIGINS || "")
         .split(",")

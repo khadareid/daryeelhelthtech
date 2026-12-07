@@ -16,7 +16,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.saasApi = exports.SaasHttpError = exports.SaaSUnavailableError = exports.DEFAULT_SAAS_INTEGRATION_KEY = void 0;
 exports.saasRequest = saasRequest;
-const DEFAULT_SAAS_HOST = "https://daryeelsaashealthtech-api-seven.vercel.app/api/v1";
+const DEFAULT_SAAS_HOST = "https://caredaryeelhealthapi.vercel.app/api/v1";
 function isLocalSaasUrl(url) {
     return /localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(url);
 }
