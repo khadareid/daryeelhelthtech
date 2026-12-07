@@ -665,7 +665,7 @@ main()
   .catch((error) => {
     console.error("❌ CMS seed failed:");
     console.error(error);
-    process.exitCode = 1;
+    throw error;
   })
   .finally(async () => {
     await prisma.$disconnect();
