@@ -42,7 +42,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.respondHospitalPatientRequest = exports.listHospitalPatientRequests = exports.saasWebhook = exports.revokeConsent = exports.listConsents = exports.listHealthcareActivity = exports.listMyOpdTickets = exports.respondHealthcareReschedule = exports.requestHealthcareAppointmentReschedule = exports.cancelHealthcareAppointment = exports.getHealthcareAppointment = exports.listHealthcareAppointments = exports.createHealthcareAppointment = exports.getHealthcareAvailability = exports.getHealthcareDoctor = exports.listHealthcareDoctors = exports.listHealthcareHospitalDoctors = exports.listHealthcareDepartments = exports.getHealthcareHospital = exports.listHealthcareHospitals = void 0;
+exports.respondHospitalPatientRequest = exports.listMyIdentityCodes = exports.listHospitalPatientRequests = exports.requestMyDoctorChange = exports.listMyDoctorAssignments = exports.saasWebhook = exports.revokeConsent = exports.listConsents = exports.listHealthcareActivity = exports.listMyOpdTickets = exports.respondHealthcareReschedule = exports.requestHealthcareAppointmentReschedule = exports.cancelHealthcareAppointment = exports.getHealthcareAppointment = exports.listHealthcareAppointments = exports.createHealthcareAppointment = exports.getHealthcareAvailability = exports.getHealthcareDoctor = exports.listHealthcareDoctors = exports.listHealthcareHospitalDoctors = exports.listHealthcareDepartments = exports.getHealthcareHospital = exports.listHealthcareHospitals = void 0;
 const client_1 = require("@prisma/client");
 const prisma_1 = require("../lib/prisma");
 const healthcareBooking_service_1 = require("../services/healthcare/healthcareBooking.service");
@@ -417,6 +417,43 @@ const saasWebhook = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
     }
 });
 exports.saasWebhook = saasWebhook;
+/** GET /healthcare/my-doctor — assigned hospital doctor(s) */
+const listMyDoctorAssignments = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const userId = getUserId(req);
+        if (!userId) {
+            return (0, healthcareErrors_1.sendHealthcareError)(res, new healthcareErrors_1.HealthcareError("Unauthorized", 401, healthcareErrors_1.HealthcareErrorCodes.UNAUTHORIZED), "Unauthorized");
+        }
+        const { listMyDoctorAssignments: list } = yield Promise.resolve().then(() => __importStar(require("../services/healthcare/patientIdentity.service")));
+        const rows = yield list(userId);
+        return (0, healthcareErrors_1.sendHealthcareSuccess)(res, rows, "My doctor assignments");
+    }
+    catch (error) {
+        return (0, healthcareErrors_1.sendHealthcareError)(res, error, "Failed to load My Doctor");
+    }
+});
+exports.listMyDoctorAssignments = listMyDoctorAssignments;
+/** POST /healthcare/my-doctor/:id/change-request — does not auto-reassign */
+const requestMyDoctorChange = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
+    try {
+        const userId = getUserId(req);
+        if (!userId) {
+            return (0, healthcareErrors_1.sendHealthcareError)(res, new healthcareErrors_1.HealthcareError("Unauthorized", 401, healthcareErrors_1.HealthcareErrorCodes.UNAUTHORIZED), "Unauthorized");
+        }
+        const { requestDoctorChange } = yield Promise.resolve().then(() => __importStar(require("../services/healthcare/patientIdentity.service")));
+        const row = yield requestDoctorChange({
+            userId,
+            assignmentId: String(req.params.id),
+            reason: ((_a = req.body) === null || _a === void 0 ? void 0 : _a.reason) ? String(req.body.reason) : null,
+        });
+        return (0, healthcareErrors_1.sendHealthcareSuccess)(res, row, "Doctor change requested — awaiting hospital approval");
+    }
+    catch (error) {
+        return (0, healthcareErrors_1.sendHealthcareError)(res, error, "Failed to request doctor change");
+    }
+});
+exports.requestMyDoctorChange = requestMyDoctorChange;
 /** GET /healthcare/hospital-requests */
 const listHospitalPatientRequests = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
@@ -433,6 +470,22 @@ const listHospitalPatientRequests = (req, res) => __awaiter(void 0, void 0, void
     }
 });
 exports.listHospitalPatientRequests = listHospitalPatientRequests;
+/** GET /healthcare/identity-codes — patient sees pending 4-digit codes */
+const listMyIdentityCodes = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const userId = getUserId(req);
+        if (!userId) {
+            return (0, healthcareErrors_1.sendHealthcareError)(res, new healthcareErrors_1.HealthcareError("Unauthorized", 401, healthcareErrors_1.HealthcareErrorCodes.UNAUTHORIZED), "Unauthorized");
+        }
+        const { listMyPendingIdentityCodes } = yield Promise.resolve().then(() => __importStar(require("../services/healthcare/patientIdentity.service")));
+        const rows = yield listMyPendingIdentityCodes(userId);
+        return (0, healthcareErrors_1.sendHealthcareSuccess)(res, rows, "Pending identity codes");
+    }
+    catch (error) {
+        return (0, healthcareErrors_1.sendHealthcareError)(res, error, "Failed to load identity codes");
+    }
+});
+exports.listMyIdentityCodes = listMyIdentityCodes;
 /** POST /healthcare/hospital-requests/:id/respond */
 const respondHospitalPatientRequest = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;

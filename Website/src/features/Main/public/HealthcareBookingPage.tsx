@@ -484,7 +484,7 @@ export default function HealthcareBookingPage({ embedded = false }: Props) {
                         {i + 1}
                       </span>
                       <span className="block text-[11px] font-semibold">
-                        {STEP_LABELS[s]}
+                        {STEP_LABELS[s as Exclude<Step, "success">]}
                       </span>
                     </li>
                   )

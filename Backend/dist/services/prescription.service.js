@@ -84,25 +84,35 @@ const getPrescription = (id, actor) => __awaiter(void 0, void 0, void 0, functio
 });
 exports.getPrescription = getPrescription;
 const createPrescription = (actor, body) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
-    const userId = (0, rbac_1.isAdminRole)(actor.role) && body.userId
-        ? (0, validation_1.requireString)(body.userId, "userId")
-        : ((_a = (0, validation_1.optionalString)(body.userId)) !== null && _a !== void 0 ? _a : actor.userId);
-    const doctorId = (_b = (0, validation_1.optionalString)(body.doctorId)) !== null && _b !== void 0 ? _b : (yield (0, ownership_1.getActorDoctorId)(actor.userId));
+    var _a, _b, _c, _d, _e, _f, _g;
+    const doctorId = (_a = (0, validation_1.optionalString)(body.doctorId)) !== null && _a !== void 0 ? _a : (yield (0, ownership_1.getActorDoctorId)(actor.userId));
+    if (!(0, rbac_1.isAdminRole)(actor.role) && !doctorId) {
+        throw new ownership_1.HttpError(403, "Only doctors or clinical staff can issue prescriptions");
+    }
+    const userId = (0, validation_1.requireString)(body.userId, "userId");
+    if (!(0, rbac_1.isAdminRole)(actor.role) && doctorId && userId !== actor.userId) {
+        const visit = yield prisma_1.prisma.appointment.findFirst({
+            where: { doctorId, userId },
+            select: { id: true },
+        });
+        if (!visit) {
+            throw new ownership_1.HttpError(403, "You can only prescribe for patients with a visit");
+        }
+    }
     const items = sanitizeItems(body.items);
     return prisma_1.prisma.prescription.create({
         data: {
             userId,
             doctorId,
-            appointmentId: (_c = (0, validation_1.optionalString)(body.appointmentId)) !== null && _c !== void 0 ? _c : null,
-            consultationId: (_d = (0, validation_1.optionalString)(body.consultationId)) !== null && _d !== void 0 ? _d : null,
+            appointmentId: (_b = (0, validation_1.optionalString)(body.appointmentId)) !== null && _b !== void 0 ? _b : null,
+            consultationId: (_c = (0, validation_1.optionalString)(body.consultationId)) !== null && _c !== void 0 ? _c : null,
             prescriptionNumber: (0, validation_1.optionalString)(body.prescriptionNumber) ||
                 (0, codes_1.generatePrescriptionNumber)(),
-            issuedAt: (_e = (0, validation_1.parseDate)(body.issuedAt, "issuedAt")) !== null && _e !== void 0 ? _e : new Date(),
-            startDate: (_f = (0, validation_1.parseDate)(body.startDate, "startDate")) !== null && _f !== void 0 ? _f : null,
-            endDate: (_g = (0, validation_1.parseDate)(body.endDate, "endDate")) !== null && _g !== void 0 ? _g : null,
+            issuedAt: (_d = (0, validation_1.parseDate)(body.issuedAt, "issuedAt")) !== null && _d !== void 0 ? _d : new Date(),
+            startDate: (_e = (0, validation_1.parseDate)(body.startDate, "startDate")) !== null && _e !== void 0 ? _e : null,
+            endDate: (_f = (0, validation_1.parseDate)(body.endDate, "endDate")) !== null && _f !== void 0 ? _f : null,
             status: (0, validation_1.optionalString)(body.status) || "ACTIVE",
-            notes: (_h = (0, validation_1.optionalString)(body.notes)) !== null && _h !== void 0 ? _h : null,
+            notes: (_g = (0, validation_1.optionalString)(body.notes)) !== null && _g !== void 0 ? _g : null,
             items: { create: items },
         },
         include: { items: true, doctor: true },
@@ -113,9 +123,7 @@ const updatePrescription = (id, actor, body) => __awaiter(void 0, void 0, void 0
     var _a, _b, _c;
     const row = yield (0, exports.getPrescription)(id, actor);
     const doctorId = yield (0, ownership_1.getActorDoctorId)(actor.userId);
-    const canEdit = (0, rbac_1.isAdminRole)(actor.role) ||
-        (doctorId && row.doctorId === doctorId) ||
-        row.userId === actor.userId;
+    const canEdit = (0, rbac_1.isAdminRole)(actor.role) || (doctorId && row.doctorId === doctorId);
     if (!canEdit)
         throw new ownership_1.HttpError(403, "Forbidden");
     const data = {};
@@ -141,8 +149,10 @@ const updatePrescription = (id, actor, body) => __awaiter(void 0, void 0, void 0
 exports.updatePrescription = updatePrescription;
 const deletePrescription = (id, actor) => __awaiter(void 0, void 0, void 0, function* () {
     const row = yield (0, exports.getPrescription)(id, actor);
-    if (!(0, rbac_1.isAdminRole)(actor.role)) {
-        (0, ownership_1.assertOwnerOrAdmin)(row.userId, actor);
+    const doctorId = yield (0, ownership_1.getActorDoctorId)(actor.userId);
+    if (!(0, rbac_1.isAdminRole)(actor.role) &&
+        !(doctorId && row.doctorId === doctorId)) {
+        throw new ownership_1.HttpError(403, "Only the issuing clinician can delete a prescription");
     }
     return prisma_1.prisma.prescription.delete({ where: { id } });
 });

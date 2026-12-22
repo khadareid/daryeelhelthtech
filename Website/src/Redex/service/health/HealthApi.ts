@@ -19,6 +19,7 @@ import type {
   Medication,
   Paginated,
   Prescription,
+  PrescriptionItem,
   VitalSign,
 } from "@/Redex/types/Types"
 
@@ -76,6 +77,29 @@ export const healthApi = createApi({
       query: (body) => ({ url: "/emergency-card", method: "PUT", body }),
       transformResponse: (res: ApiResponse<EmergencyCard>) => unwrapResult(res),
       invalidatesTags: ["EmergencyCard"],
+    }),
+    /** Public QR verify — opaque card token only */
+    verifyHealthIdCard: builder.query<
+      {
+        verified: boolean
+        brand: string
+        cardToken: string
+        memberStatus: string
+        displayName: string
+        bloodType?: string | null
+        allergiesSummary?: string | null
+        conditionsSummary?: string | null
+        emergencyContactName?: string | null
+        emergencyContactPhone?: string | null
+        verifiedAt?: string
+      },
+      string
+    >({
+      query: (token) => ({
+        url: `/emergency-card/verify/${encodeURIComponent(token)}`,
+        method: "GET",
+      }),
+      transformResponse: (res: ApiResponse<any>) => unwrapResult(res),
     }),
 
     /* ---------- Emergency contacts ---------- */
@@ -324,7 +348,12 @@ export const healthApi = createApi({
       transformResponse: oneTransform<Prescription>,
       providesTags: (_r, _e, id) => [{ type: "Prescriptions", id }],
     }),
-    createPrescription: builder.mutation<Prescription, Partial<Prescription>>({
+    createPrescription: builder.mutation<
+      Prescription,
+      Partial<Omit<Prescription, "items">> & {
+        items?: Array<Partial<PrescriptionItem> & { medicineName: string }>
+      }
+    >({
       query: (body) => ({ url: "/prescriptions", method: "POST", body }),
       transformResponse: oneTransform<Prescription>,
       invalidatesTags: [{ type: "Prescriptions", id: "LIST" }],
@@ -402,6 +431,7 @@ export const {
   useUpsertMedicalProfileMutation,
   useGetEmergencyCardQuery,
   useUpsertEmergencyCardMutation,
+  useVerifyHealthIdCardQuery,
   useListEmergencyContactsQuery,
   useCreateEmergencyContactMutation,
   useUpdateEmergencyContactMutation,

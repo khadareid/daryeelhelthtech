@@ -234,7 +234,7 @@ export function DoctorWorkspace() {
               {me.isAvailable !== false ? (
                 <Badge variant="secondary">Available</Badge>
               ) : (
-                <Badge variant="destructive">Unavailable</Badge>
+                <Badge variant="danger">Unavailable</Badge>
               )}
             </div>
           </div>
@@ -493,7 +493,7 @@ export function DoctorWorkspace() {
                       </td>
                       <td className="px-3 py-2.5">
                         {p.unpaid > 0 ? (
-                          <Badge variant="destructive">{p.unpaid}</Badge>
+                          <Badge variant="danger">{p.unpaid}</Badge>
                         ) : (
                           <span className="text-xs text-muted-foreground">0</span>
                         )}

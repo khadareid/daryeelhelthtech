@@ -139,6 +139,8 @@ export function Dashboard() {
         <PatientIdCard
           healthId={healthId}
           fullName={name}
+          photoUrl={image}
+          gender={profile?.gender}
           dateOfBirth={profile?.dateOfBirth}
           bloodGroup={profile?.medicalProfile?.bloodType}
           emergencyContact={

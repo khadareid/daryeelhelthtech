@@ -1,10 +1,12 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Bell, Eye, EyeOff, Home, Settings } from "lucide-react"
+import { ArrowLeft, Bell, Eye, EyeOff, Home, Settings } from "lucide-react"
 import { UserProfileMenu } from "./UserProfileMenu"
 import { InstallAppButton } from "@/components/pwa/InstallAppButton"
 import { siteConfig } from "@/config/site"
 import { useGetMyProfileQuery } from "@/Redex/service/users/UsersApi"
+import { useGetUnreadCountQuery } from "@/Redex/service/notifications/NotificationsApi"
+import { cn } from "@/lib/utils"
 
 function maskHealthId(id: string) {
   if (id.length <= 4) return "••••"
@@ -19,6 +21,7 @@ interface DashboardHeaderProps {
   userEmail?: string
   userImage?: string
   activeTab?: string
+  section?: string
   onTabChange?: (tab: string) => void
 }
 
@@ -28,23 +31,38 @@ export function DashboardHeader({
   userRole = "USER",
   userEmail = "",
   userImage = "",
+  section = "dashboard",
 }: DashboardHeaderProps) {
   const navigate = useNavigate()
   const { data: profile } = useGetMyProfileQuery()
+  const { data: unreadData } = useGetUnreadCountQuery()
   const healthId = profile?.healthId || null
   const [healthIdVisible, setHealthIdVisible] = useState(false)
+  const unreadCount = unreadData?.unreadCount ?? 0
+  const showBack = section !== "dashboard" && section !== "home"
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-blue-100/60 bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-3 sm:h-16 sm:px-5 md:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+          {showBack ? (
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200/70 transition hover:text-primary"
+              aria-label="Back to dashboard"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={() => navigate("/dashboard")}
-            className="flex shrink-0 items-center gap-2 rounded-xl transition hover:opacity-90"
+            className="flex min-w-0 shrink items-center gap-2 rounded-xl transition hover:opacity-90"
             aria-label="Dashboard home"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-brand-dark text-white shadow-md shadow-primary/30">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-brand-dark text-white shadow-md shadow-primary/30">
               <svg
                 viewBox="0 0 24 24"
                 className="h-4 w-4"
@@ -106,10 +124,22 @@ export function DashboardHeader({
             type="button"
             onClick={() => navigate("/dashboard?section=notifications")}
             className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200/70 transition hover:text-primary"
-            aria-label="Notifications"
+            aria-label={
+              unreadCount > 0
+                ? `${unreadCount} unread notifications`
+                : "Notifications"
+            }
           >
             <Bell className="h-4 w-4" />
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-500 ring-2 ring-white" />
+            {unreadCount > 0 ? (
+              <span
+                className={cn(
+                  "absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-white"
+                )}
+              >
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            ) : null}
           </button>
 
           <button

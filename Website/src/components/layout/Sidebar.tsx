@@ -11,6 +11,7 @@ import {
   FlaskConical,
   HeartPulse,
   LayoutDashboard,
+  Link2,
   Pill,
   Plus,
   ShieldAlert,
@@ -29,6 +30,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { HospitalRequestsQuickActions } from "@/components/healthcare/HospitalRequestsQuickActions"
 import { cn } from "@/lib/utils"
 import { siteConfig } from "@/config/site"
 
@@ -95,6 +97,13 @@ const CLINIC_ACTION: DashLink = {
 }
 
 const QUICK_ACTIONS: DashLink[] = [
+  {
+    id: "hospital-requests",
+    label: "Hospital requests",
+    description: "Accept or reject Care SaaS connection requests",
+    to: "/dashboard#hospital-requests",
+    icon: Link2,
+  },
   {
     id: "book",
     label: "Book hospital",
@@ -188,8 +197,8 @@ const QUICK_ACTIONS: DashLink[] = [
   },
   {
     id: "notifications",
-    label: "Alerts",
-    description: "Reminders and updates",
+    label: "Notifications",
+    description: "Codes, hospital requests, updates",
     to: "/dashboard?section=notifications",
     icon: Bell,
   },
@@ -367,9 +376,13 @@ export function DashboardSidebar({
               Quick actions
             </SheetTitle>
             <SheetDescription className="text-xs sm:text-sm">
-              Health records, booking, and alerts — {workspaceForRole(role)} workspace.
+              Hospital requests from Care SaaS, booking, and health tools.
             </SheetDescription>
           </SheetHeader>
+
+          <div className="mt-4">
+            <HospitalRequestsQuickActions />
+          </div>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
             {quickActions.map((item) => (

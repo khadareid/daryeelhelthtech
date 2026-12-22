@@ -700,6 +700,27 @@ export const listHospitalPatientRequests = async (
   }
 };
 
+/** GET /healthcare/identity-codes — patient sees pending 4-digit codes */
+export const listMyIdentityCodes = async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return sendHealthcareError(
+        res,
+        new HealthcareError("Unauthorized", 401, HealthcareErrorCodes.UNAUTHORIZED),
+        "Unauthorized"
+      );
+    }
+    const { listMyPendingIdentityCodes } = await import(
+      "../services/healthcare/patientIdentity.service"
+    );
+    const rows = await listMyPendingIdentityCodes(userId);
+    return sendHealthcareSuccess(res, rows, "Pending identity codes");
+  } catch (error) {
+    return sendHealthcareError(res, error, "Failed to load identity codes");
+  }
+};
+
 /** POST /healthcare/hospital-requests/:id/respond */
 export const respondHospitalPatientRequest = async (
   req: Request,

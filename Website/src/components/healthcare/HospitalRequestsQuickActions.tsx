@@ -126,8 +126,8 @@ export function HospitalRequestsQuickActions({
             Hospital requests from Daryeel SaaS
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Track requests sent to you, ones you accepted, ones you rejected, and
-            all hospital connection requests.
+            See connection requests hospitals send you from Care SaaS. Accept or
+            reject here — Pending, Accepted, Rejected, and All.
           </p>
         </div>
         <Button

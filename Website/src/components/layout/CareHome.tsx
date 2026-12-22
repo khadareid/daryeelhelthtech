@@ -32,6 +32,8 @@ import {
 import { useListPaymentsQuery } from "@/Redex/service/care/CareApi"
 import { useGetTodayDailyHealthLogQuery } from "@/Redex/service/DailyHealthLog/DailyHealthLog"
 import { PatientIdCard } from "@/components/common/PatientIdCard"
+import { HospitalRequestsQuickActions } from "@/components/healthcare/HospitalRequestsQuickActions"
+import { IdentityCodeBanner } from "@/components/healthcare/IdentityCodeBanner"
 import { DailyHealthPanel } from "./DailyHealthPanel"
 import { siteConfig } from "@/config/site"
 function greetingForNow() {
@@ -42,13 +44,10 @@ function greetingForNow() {
 }
 
 function initials(name?: string) {
-  if (!name) return "U"
-  return name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2)
+  const first = String(name || "")
+    .trim()
+    .charAt(0)
+  return first ? first.toUpperCase() : "U"
 }
 
 function percent(current?: number | null, goal?: number | null) {
@@ -225,20 +224,33 @@ export function CareHome({
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* 1. Header */}
-      <section className="rounded-2xl border border-blue-100/80 bg-white px-4 py-4 shadow-sm sm:px-5 sm:py-5">
-        <div className="flex items-start justify-between gap-4">
+      {/* 1. Header — Daryeel Health info */}
+      <section className="overflow-hidden rounded-2xl border border-blue-100/80 bg-white shadow-sm">
+        <div className="bg-gradient-to-r from-[#0B3D91] to-[#146AFB] px-4 py-3 text-white sm:px-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-100">
+            {siteConfig.appName}
+          </p>
+          <p className="mt-0.5 text-sm text-blue-50/95">
+            Your personal health space — hospitals, doctors, records, and
+            emergency info in one place.
+          </p>
+          {/* Compact SaaS identity code — inside header, not above it */}
+          <IdentityCodeBanner embedded />
+        </div>
+        <div className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5 sm:py-5">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-              {siteConfig.appName}
-            </p>
-            <h1 className="mt-1 font-heading text-xl font-bold tracking-tight text-brand-dark sm:text-2xl">
+            <h1 className="font-heading text-xl font-bold tracking-tight text-brand-dark sm:text-2xl">
               {greetingForNow()}, {name}
             </h1>
             <p className="mt-1 max-w-xl text-sm text-muted-foreground">
               Book hospitals, Daryeel doctors, and manage your health records —
               all in one place.
             </p>
+            {healthId ? (
+              <p className="mt-2 font-mono text-xs font-semibold text-primary">
+                Health ID · {healthId}
+              </p>
+            ) : null}
           </div>
           <Avatar className="hidden h-12 w-12 shrink-0 ring-2 ring-blue-50 sm:flex">
             <AvatarImage src={image || undefined} alt={name} />
@@ -339,10 +351,15 @@ export function CareHome({
         </div>
       </form>
 
-      {/* 4. Quick Actions */}
+      {/* Hospital connection requests from Care SaaS */}
+      <div id="hospital-requests">
+        <HospitalRequestsQuickActions />
+      </div>
+
+      {/* Shortcut tiles */}
       <section>
         <h2 className="mb-3 font-heading text-base font-bold text-brand-dark">
-          Quick Actions
+          Shortcuts
         </h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {QUICK_ACTIONS.map((item) => (
@@ -363,7 +380,7 @@ export function CareHome({
         </div>
       </section>
 
-      {/* 5 + 13. Today's Health | Upcoming */}
+      {/* Today's Health | Upcoming */}
       <section className="grid gap-4 lg:grid-cols-2">
         <article className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-start justify-between gap-3">
@@ -538,6 +555,7 @@ export function CareHome({
               <PatientIdCard
                 healthId={healthId}
                 fullName={name}
+                photoUrl={image}
                 dateOfBirth={dateOfBirth}
                 bloodGroup={bloodGroup}
                 emergencyContact={emergencyContact}

@@ -22,6 +22,7 @@ import InsightsPage from "@/features/Main/public/InsightsPage"
 import CmsListDetailPage from "@/features/Main/public/CmsListDetailPage"
 import ContactPage from "@/features/Main/public/ContactPage"
 import CarePage from "@/features/Main/public/CarePage"
+import VerifyHealthIdPage from "@/pages/public/VerifyHealthIdPage"
 import SignInPage from "@/pages/auth/SignIn"
 import RegisterPage from "@/pages/auth/Register"
 import GoogleCallbackHandler from "@/pages/auth/AuthCallback"
@@ -97,6 +98,10 @@ export const router = createBrowserRouter(
         { path: "contact", element: <ContactPage /> },
         { path: "privacy", element: <PrivacyPage /> },
         { path: "terms", element: <TermsPage /> },
+        {
+          path: "verify/health-id/:token",
+          element: <VerifyHealthIdPage />,
+        },
         { path: "*", element: <NotFoundPage /> },
       ],
     },

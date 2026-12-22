@@ -21,6 +21,7 @@ import {
   revokeConsent,
   saasWebhook,
   listHospitalPatientRequests,
+  listMyIdentityCodes,
   listMyDoctorAssignments,
   requestMyDoctorChange,
 } from "../Controllers/HealthcareBookingController";
@@ -73,5 +74,6 @@ router.post(
   decodeToken,
   respondHospitalPatientRequest
 );
+router.get("/identity-codes", decodeToken, listMyIdentityCodes);
 
 export default router;

@@ -211,6 +211,8 @@ export default function UserProfile() {
       <PatientIdCard
         healthId={profile.healthId}
         fullName={profile.fullName}
+        photoUrl={profile.avatarUrl || profile.picture}
+        gender={profile.gender}
         dateOfBirth={profile.dateOfBirth}
         bloodGroup={medical?.bloodType}
       />

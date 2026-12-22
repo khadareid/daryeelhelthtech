@@ -8,6 +8,7 @@ router.use(VerifyToken_1.decodeToken);
 router.get("/", PaymentController_1.list);
 router.get("/:id", PaymentController_1.getOne);
 router.post("/", PaymentController_1.create);
+router.post("/:id/verify", PaymentController_1.verify);
 router.patch("/:id", PaymentController_1.update);
 router.put("/:id", PaymentController_1.update);
 exports.default = router;
