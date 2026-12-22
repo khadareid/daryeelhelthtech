@@ -17,7 +17,7 @@ export function hashIdentityCode(code: string) {
 }
 
 export function generateIdentityCode() {
-  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+  return String(randomInt(0, 10_000)).padStart(4, "0");
 }
 
 export function codesMatch(expectedHash: string, providedCode: string) {
@@ -31,8 +31,8 @@ export function codesMatch(expectedHash: string, providedCode: string) {
 }
 
 export function identityExpiryMinutes() {
-  const n = Number(process.env.PATIENT_IDENTITY_CODE_TTL_MINUTES || 10);
-  return Number.isFinite(n) && n > 0 ? n : 10;
+  const n = Number(process.env.PATIENT_IDENTITY_CODE_TTL_MINUTES || 5);
+  return Number.isFinite(n) && n > 0 ? n : 5;
 }
 
 /** Non-reversible audit token — never expose code hashes to clients */

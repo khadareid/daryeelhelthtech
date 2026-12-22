@@ -243,8 +243,8 @@ export async function verifyIdentityCode(opts: {
   actorUserId?: string | null;
 }) {
   const code = String(opts.code || "").trim();
-  if (!/^\d{6}$/.test(code)) {
-    throw new HttpError(400, "Verification code must be 6 digits");
+  if (!/^\d{4}$/.test(code)) {
+    throw new HttpError(400, "Verification code must be 4 digits");
   }
 
   const healthId = opts.healthId
