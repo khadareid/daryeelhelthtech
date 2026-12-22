@@ -63,16 +63,22 @@ export const {
   useDeleteDailyHealthLogMutation,
 } = dailyHealthLogApi
 
-/** @deprecated prefer useGetDailyHealthHistoryQuery */
+/** Today’s log (latest history row matching today’s date when available). */
 export const useGetTodayDailyHealthLogQuery = (
   _arg?: void,
   options?: Parameters<typeof useGetDailyHealthHistoryQuery>[1]
 ) => {
-  const result = useGetDailyHealthHistoryQuery({ limit: 1 }, options)
+  const result = useGetDailyHealthHistoryQuery({ limit: 7 }, options)
   const today = new Date().toISOString().slice(0, 10)
   const log =
-    result.data?.find((l) => String(l.date).slice(0, 10) === today) ??
-    result.data?.[0] ??
+    result.data?.find((l: DailyHealthLog) => String(l.date).slice(0, 10) === today) ??
     null
-  return { ...result, data: log }
+  return {
+    data: log,
+    isLoading: result.isLoading,
+    isFetching: result.isFetching,
+    isError: result.isError,
+    error: result.error,
+    refetch: result.refetch,
+  }
 }

@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.update = exports.create = exports.getOne = exports.list = void 0;
+exports.verify = exports.update = exports.create = exports.getOne = exports.list = void 0;
 const payment_service_1 = require("../services/payment.service");
 const errors_1 = require("../utils/errors");
 const ownership_1 = require("../utils/ownership");
@@ -54,3 +54,13 @@ const update = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     }
 });
 exports.update = update;
+const verify = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const user = (0, ownership_1.requireUser)(req);
+        (0, response_1.ok)(res, yield (0, payment_service_1.verifyPaymentCode)(req.params.id, user, req.body || {}), "Payment verified");
+    }
+    catch (error) {
+        (0, errors_1.handleRouteError)(error, res);
+    }
+});
+exports.verify = verify;

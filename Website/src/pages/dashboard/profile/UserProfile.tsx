@@ -23,6 +23,7 @@ import {
   useUpdateMyProfileMutation,
 } from "@/Redex/service/users/UsersApi"
 import { setUser } from "@/Redex/service/auth/Userinfo"
+import { ImageUpload } from "@/components/common/ImageUpload"
 import { PatientIdCard } from "@/components/common/PatientIdCard"
 import { HospitalRequestsQuickActions } from "@/components/healthcare/HospitalRequestsQuickActions"
 import { MyDoctorSection } from "@/components/healthcare/MyDoctorSection"
@@ -210,6 +211,8 @@ export default function UserProfile() {
       <PatientIdCard
         healthId={profile.healthId}
         fullName={profile.fullName}
+        photoUrl={profile.avatarUrl || profile.picture}
+        gender={profile.gender}
         dateOfBirth={profile.dateOfBirth}
         bloodGroup={medical?.bloodType}
       />
@@ -234,6 +237,14 @@ export default function UserProfile() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSave} className="grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <ImageUpload
+                    label="Profile photo"
+                    value={form.image}
+                    folder="avatars"
+                    onChange={(url) => onChange("image", url)}
+                  />
+                </div>
                 <Field label="Full name" value={form.fullName} onChange={(v) => onChange("fullName", v)} />
                 <Field label="Email" value={form.email} disabled icon={<Mail className="h-3.5 w-3.5" />} />
                 <div className="space-y-2 sm:col-span-2">

@@ -19,7 +19,15 @@ const saasClient_1 = require("../../lib/saasClient");
 const healthcareBooking_service_1 = require("./healthcareBooking.service");
 const prisma = new client_1.PrismaClient();
 function normalizeHealthId(raw) {
-    return String(raw || "").trim().toUpperCase();
+    const compact = String(raw || "").trim().replace(/\s+/g, "").toUpperCase();
+    // Accept DYL303544 / dyl-303544 / DYL 303544 → DYL-303544
+    if (/^DYL\d+$/i.test(compact)) {
+        return `DYL-${compact.slice(3)}`;
+    }
+    if (/^DYL-?\d+/i.test(compact)) {
+        return compact.replace(/^DYL-?/i, "DYL-");
+    }
+    return compact;
 }
 function findPatientByHealthId(healthIdRaw) {
     return __awaiter(this, void 0, void 0, function* () {
@@ -33,6 +41,7 @@ function findPatientByHealthId(healthIdRaw) {
                 message: "Daryeel Health ID Not Found",
             };
         }
+        const withoutDash = healthId.replace(/-/g, "");
         // Exact (case-insensitive) match on canonical Health ID — never create users
         const user = yield prisma.user.findFirst({
             where: {
@@ -40,6 +49,8 @@ function findPatientByHealthId(healthIdRaw) {
                 OR: [
                     { healthId: { equals: healthId, mode: "insensitive" } },
                     { healthId },
+                    // Tolerate stored IDs without dash
+                    { healthId: { equals: withoutDash, mode: "insensitive" } },
                 ],
             },
             select: {
@@ -67,7 +78,10 @@ function findPatientByHealthId(healthIdRaw) {
             };
         }
         const normalizedReturned = normalizeHealthId(user.healthId);
-        if (normalizedReturned !== healthId) {
+        const returnedCompact = normalizedReturned.replace(/-/g, "");
+        const queryCompact = healthId.replace(/-/g, "");
+        if (normalizedReturned !== healthId &&
+            returnedCompact !== queryCompact) {
             return {
                 found: false,
                 patient: null,
@@ -176,19 +190,34 @@ function upsertHospitalPatientRequestFromSaas(payload) {
             })
             : yield prisma.hospitalPatientRequest.create({ data });
         if (!existing) {
-            yield (0, healthcareBooking_service_1.recordHealthcareActivity)(user.userid, "HOSPITAL_PATIENT_REQUESTED", "Hospital Booking Request", [
-                data.hospitalName ? `From ${data.hospitalName}` : "Hospital request",
+            const hospitalLabel = data.hospitalName || "a hospital";
+            const detailLine = [
                 data.doctorName ? `Doctor: ${data.doctorName}` : null,
-                data.department ? `Dept: ${data.department}` : null,
-                data.message || null,
+                data.department ? `Department: ${data.department}` : null,
+                data.message ? `Message: ${data.message}` : null,
             ]
                 .filter(Boolean)
-                .join(" · "), null, {
+                .join(" · ");
+            // Creates in-app notification via recordHealthcareActivity → createNotification
+            yield (0, healthcareBooking_service_1.recordHealthcareActivity)(user.userid, "HOSPITAL_PATIENT_REQUESTED", "New hospital connection request", [
+                `🏥 DARYEEL HEALTH`,
+                ``,
+                `${hospitalLabel} wants to connect with your Health ID (${data.healthId}).`,
+                detailLine || null,
+                ``,
+                `Open Quick Actions on your dashboard to Accept or Reject.`,
+            ]
+                .filter((line) => line !== null)
+                .join("\n"), null, {
                 externalRequestId,
                 healthId: data.healthId,
+                hospitalName: data.hospitalName,
                 status: "PENDING",
                 source: "HEALTHTECH",
                 brand: "DARYEEL",
+                action: "ACCEPT_OR_REJECT",
+                actions: ["ACCEPT", "REJECT"],
+                section: "quick-actions",
             });
         }
         return row;

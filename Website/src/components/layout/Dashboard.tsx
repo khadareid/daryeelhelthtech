@@ -68,7 +68,24 @@ export function Dashboard() {
         <>
           {isDoctor ? <DoctorWorkspace /> : null}
           {!isDoctor ? (
-            <CareHome name={name} image={image} data={data} healthId={healthId} />
+            <CareHome
+              name={name}
+              image={image}
+              data={data}
+              healthId={healthId}
+              dateOfBirth={profile?.dateOfBirth}
+              bloodGroup={profile?.medicalProfile?.bloodType}
+              emergencyContact={
+                profile?.emergencyCard?.emergencyContactName
+                  ? `${profile.emergencyCard.emergencyContactName}${
+                      profile.emergencyCard.emergencyContactPhone
+                        ? ` · ${profile.emergencyCard.emergencyContactPhone}`
+                        : ""
+                    }`
+                  : null
+              }
+              allergies={profile?.emergencyCard?.allergiesSummary}
+            />
           ) : (
             <div className="rounded-2xl border border-blue-100 bg-white p-4 text-sm text-muted-foreground shadow-sm">
               Also available:{" "}
@@ -122,6 +139,8 @@ export function Dashboard() {
         <PatientIdCard
           healthId={healthId}
           fullName={name}
+          photoUrl={image}
+          gender={profile?.gender}
           dateOfBirth={profile?.dateOfBirth}
           bloodGroup={profile?.medicalProfile?.bloodType}
           emergencyContact={
@@ -164,7 +183,24 @@ export function Dashboard() {
       ) : section === "profile" ? (
         <PatientIdCard healthId={healthId} />
       ) : (
-        <CareHome name={name} image={image} data={data} healthId={healthId} />
+        <CareHome
+          name={name}
+          image={image}
+          data={data}
+          healthId={healthId}
+          dateOfBirth={profile?.dateOfBirth}
+          bloodGroup={profile?.medicalProfile?.bloodType}
+          emergencyContact={
+            profile?.emergencyCard?.emergencyContactName
+              ? `${profile.emergencyCard.emergencyContactName}${
+                  profile.emergencyCard.emergencyContactPhone
+                    ? ` · ${profile.emergencyCard.emergencyContactPhone}`
+                    : ""
+                }`
+              : null
+          }
+          allergies={profile?.emergencyCard?.allergiesSummary}
+        />
       )}
     </div>
   )

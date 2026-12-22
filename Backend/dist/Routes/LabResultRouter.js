@@ -4,6 +4,7 @@ const prisma_1 = require("../lib/prisma");
 const createOwnedRouter_1 = require("../utils/createOwnedRouter");
 const validation_1 = require("../utils/validation");
 exports.default = (0, createOwnedRouter_1.createOwnedRouter)(prisma_1.prisma.labResult, {
+    writePolicy: "clinical",
     sanitizeCreate: (body) => {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
         return ({

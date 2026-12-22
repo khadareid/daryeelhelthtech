@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getActorDoctorId = exports.assertPatientOrDoctorOrAdmin = exports.assertOwnerOrAdmin = exports.resolveTargetUserId = exports.requireUser = exports.HttpError = void 0;
+exports.assertDoctorCanAccessPatient = exports.assertClinicalWriter = exports.getActorDoctorId = exports.assertPatientOrDoctorOrAdmin = exports.assertOwnerOrAdmin = exports.resolveTargetUserId = exports.requireUser = exports.HttpError = void 0;
 const rbac_1 = require("../helpers/middleware/rbac");
 const prisma_1 = require("../lib/prisma");
 class HttpError extends Error {
@@ -75,3 +75,29 @@ const getActorDoctorId = (userId) => __awaiter(void 0, void 0, void 0, function*
     return (_a = doctor === null || doctor === void 0 ? void 0 : doctor.id) !== null && _a !== void 0 ? _a : null;
 });
 exports.getActorDoctorId = getActorDoctorId;
+const assertClinicalWriter = (req) => __awaiter(void 0, void 0, void 0, function* () {
+    const user = (0, exports.requireUser)(req);
+    if ((0, rbac_1.isAdminRole)(user.role)) {
+        return {
+            user,
+            doctorId: yield (0, exports.getActorDoctorId)(user.userId),
+            isAdmin: true,
+        };
+    }
+    const doctorId = yield (0, exports.getActorDoctorId)(user.userId);
+    if (!doctorId) {
+        throw new HttpError(403, "Only doctors or clinical staff can create official clinical records");
+    }
+    return { user, doctorId, isAdmin: false };
+});
+exports.assertClinicalWriter = assertClinicalWriter;
+const assertDoctorCanAccessPatient = (doctorId, patientUserId) => __awaiter(void 0, void 0, void 0, function* () {
+    const visit = yield prisma_1.prisma.appointment.findFirst({
+        where: { doctorId, userId: patientUserId },
+        select: { id: true },
+    });
+    if (!visit) {
+        throw new HttpError(403, "You can only add clinical records for patients with a visit");
+    }
+});
+exports.assertDoctorCanAccessPatient = assertDoctorCanAccessPatient;

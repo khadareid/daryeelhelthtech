@@ -98,9 +98,14 @@ function recordHealthcareActivity(userId, type, title, body, appointmentId, meta
         })
             .catch(() => undefined);
         const { createNotification, mapSaasEventToNotificationType } = yield Promise.resolve().then(() => __importStar(require("../notification.service")));
+        const metaRequestId = safeMeta && typeof safeMeta === "object"
+            ? String(safeMeta.externalRequestId || "").trim()
+            : "";
         const idempotencyKey = appointmentId && type
             ? `${appointmentId}_${String(type).toUpperCase()}_IN_APP`
-            : undefined;
+            : metaRequestId && type
+                ? `hospital_req_${metaRequestId}_${String(type).toUpperCase()}_IN_APP`
+                : undefined;
         yield createNotification({
             userId,
             title,

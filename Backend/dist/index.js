@@ -89,6 +89,7 @@ const AdminCmsRouter_1 = __importDefault(require("./Routes/AdminCmsRouter"));
 const CmsRouter_1 = __importDefault(require("./Routes/CmsRouter"));
 const HealthcareRouter_1 = __importDefault(require("./Routes/HealthcareRouter"));
 const IntegrationRouter_1 = __importDefault(require("./Routes/IntegrationRouter"));
+const UploadRouter_1 = __importDefault(require("./Routes/UploadRouter"));
 dotenv_1.default.config();
 const app = (0, express_1.default)();
 const PORT = Number(process.env.PORT || 5000);
@@ -296,7 +297,7 @@ app.use("/api/v1", csrf_1.csrfProtection);
 // =========================================================
 app.use("/api/v1", auditMiddleware_1.auditMiddleware);
 // =========================================================
-// CSRF TOKEN ENDPOINT
+// CSRF TOKEN ENDPOINT Yes
 // =========================================================
 app.get("/api/v1/csrf", (req, res) => {
     try {
@@ -328,6 +329,7 @@ app.use("/api/v1/refresh", RefreshTokenRouter_1.default);
 // =========================================================
 app.use("/api/v1/users", UserRouter_1.default);
 app.use("/api/v1/user", UserRouter_1.default);
+app.use("/api/v1/uploads", UploadRouter_1.default);
 app.use("/api/v1/security", SecurityRouter_1.default);
 app.use("/api/v1/medical-profile", MedicalProfileRouter_1.default);
 app.use("/api/v1/emergency-contacts", EmergencyContactRouter_1.default);

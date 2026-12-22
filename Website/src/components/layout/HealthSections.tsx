@@ -49,11 +49,7 @@ import {
 } from "@/Redex/service/health/HealthApi"
 import type { RootState } from "@/Redex/store/store"
 import { isAdminRole, normalizeRole } from "./Sidebar"
-import {
-  useListNotificationsQuery,
-  useMarkAllAsReadMutation,
-  useMarkAsReadMutation,
-} from "@/Redex/service/notifications/NotificationsApi"
+import { NotificationsCenter } from "@/components/notifications/NotificationsCenter"
 import {
   useCreatePaymentMutation,
   useListPaymentsQuery,
@@ -1242,7 +1238,7 @@ export function AllergiesSection() {
                   <Badge variant="secondary">{enumLabel(a.type)}</Badge>
                 </td>
                 <td className="px-4 py-3">
-                  <Badge variant="outline">{enumLabel(a.severity, "Unknown")}</Badge>
+                  <Badge variant="secondary">{enumLabel(a.severity, "Unknown")}</Badge>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <Button size="sm" variant="ghost" onClick={() => remove(a.id)}>
@@ -1910,7 +1906,11 @@ export function FamilySection() {
                   fullName: fullName.trim(),
                   relationship,
                   phone: phone.trim() || undefined,
-                  gender: gender || undefined,
+                  gender: (gender || undefined) as
+                    | "MALE"
+                    | "FEMALE"
+                    | "OTHER"
+                    | undefined,
                 }).unwrap()
                 setFullName("")
                 setRelationship("SON")
@@ -2163,76 +2163,5 @@ export function EmergencySection() {
 }
 
 export function NotificationsSection() {
-  const { data = [], isLoading, refetch } = useListNotificationsQuery({ limit: 40 })
-  const [markOne] = useMarkAsReadMutation()
-  const [markAll] = useMarkAllAsReadMutation()
-  const unread = data.filter((n) => !n.isRead).length
-
-  return (
-    <SectionShell
-      title="Notifications"
-      subtitle="Appointments, payments, and system alerts"
-      action={
-        unread > 0 ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              await markAll()
-              refetch()
-            }}
-          >
-            Mark all read
-          </Button>
-        ) : null
-      }
-    >
-      {isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
-          ))}
-        </div>
-      ) : null}
-      {!isLoading ? (
-        <div className="space-y-2">
-          {unread > 0 ? (
-            <p className="text-xs font-semibold text-primary">{unread} unread</p>
-          ) : null}
-          {data.map((n) => (
-            <Card
-              key={n.id}
-              className={
-                n.isRead ? "border-blue-50 opacity-80" : "border-primary/40 bg-brand-light/40"
-              }
-            >
-              <CardContent className="flex items-start justify-between gap-3 p-4">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-semibold text-brand-dark">{n.title}</p>
-                    {!n.isRead ? (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
-                    ) : null}
-                  </div>
-                  <p className="text-sm text-muted-foreground">{n.body}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {String(n.type || "ALERT").replace(/_/g, " ")}
-                    {n.createdAt
-                      ? ` · ${new Date(n.createdAt).toLocaleString()}`
-                      : ""}
-                  </p>
-                </div>
-                {!n.isRead ? (
-                  <Button size="sm" variant="ghost" onClick={() => markOne(n.id)}>
-                    Read
-                  </Button>
-                ) : null}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : null}
-      {!isLoading && data.length === 0 ? <Empty text="No notifications." /> : null}
-    </SectionShell>
-  )
+  return <NotificationsCenter />
 }

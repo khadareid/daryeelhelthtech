@@ -73,7 +73,15 @@ export const adminApi = createApi({
 
     updateAdminUser: builder.mutation<
       User,
-      { id: string; body: UserUpdateInput & { role?: string; isActive?: boolean; isSuspended?: boolean } }
+      {
+        id: string
+        body: UserUpdateInput & {
+          role?: string
+          isActive?: boolean
+          isSuspended?: boolean
+          suspensionReason?: string
+        }
+      }
     >({
       query: ({ id, body }) => ({
         url: `/admin/users/${id}`,

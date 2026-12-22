@@ -442,6 +442,7 @@ export const healthcareApi = createApi({
     "HealthcareOpd",
     "HealthcareHospitalRequests",
     "HealthcareMyDoctor",
+    "HealthcareIdentityCodes",
   ],
   endpoints: (builder) => ({
     getHospitals: builder.query<
@@ -754,6 +755,26 @@ export const healthcareApi = createApi({
       invalidatesTags: ["HealthcareHospitalRequests"],
     }),
 
+    getIdentityCodes: builder.query<
+      Array<{
+        verificationId: string
+        healthId?: string
+        purpose?: string
+        code: string
+        expiresAt: string
+        createdAt?: string
+        notificationId?: string | null
+      }>,
+      void
+    >({
+      query: () => ({
+        url: `${BASE}/identity-codes`,
+        method: "GET",
+      }),
+      transformResponse: (res: ApiResponse<any[]>) => unwrapList(res),
+      providesTags: ["HealthcareIdentityCodes"],
+    }),
+
     getMyDoctorAssignments: builder.query<
       Array<{
         id: string
@@ -808,6 +829,7 @@ export const {
   useGetOpdTicketsQuery,
   useGetHospitalRequestsQuery,
   useRespondHospitalRequestMutation,
+  useGetIdentityCodesQuery,
   useGetMyDoctorAssignmentsQuery,
   useRequestDoctorChangeMutation,
 } = healthcareApi

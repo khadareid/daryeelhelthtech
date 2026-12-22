@@ -27,7 +27,7 @@ const PAGE_TITLES: Record<string, string> = {
   "health-id": "My Health ID",
   family: "Family",
   emergency: "Emergency",
-  notifications: "Alerts",
+  notifications: "Notifications",
   profile: "My Profile",
   admin: "Admin",
 }
@@ -60,6 +60,7 @@ export default function DashRouter() {
 
       <DashboardHeader
         title={PAGE_TITLES[section] ?? "Dashboard"}
+        section={section}
         userName={session.name}
         userRole={role}
         userEmail={session.email}

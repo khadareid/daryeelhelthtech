@@ -50,6 +50,7 @@ import adminCmsRouter from "./Routes/AdminCmsRouter";
 import cmsRouter from "./Routes/CmsRouter";
 import healthcareRouter from "./Routes/HealthcareRouter";
 import integrationRouter from "./Routes/IntegrationRouter";
+import uploadRouter from "./Routes/UploadRouter";
 
 dotenv.config();
 
@@ -432,6 +433,8 @@ app.use("/api/v1/refresh", refreshTokenRouter);
 app.use("/api/v1/users", userRouter);
 
 app.use("/api/v1/user", userRouter);
+
+app.use("/api/v1/uploads", uploadRouter);
 
 app.use("/api/v1/security", securityRouter);
 

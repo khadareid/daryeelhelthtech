@@ -74,10 +74,18 @@ export async function recordHealthcareActivity(
   const { createNotification, mapSaasEventToNotificationType } = await import(
     "../notification.service"
   );
+  const metaRequestId =
+    safeMeta && typeof safeMeta === "object"
+      ? String(
+          (safeMeta as { externalRequestId?: string }).externalRequestId || ""
+        ).trim()
+      : "";
   const idempotencyKey =
     appointmentId && type
       ? `${appointmentId}_${String(type).toUpperCase()}_IN_APP`
-      : undefined;
+      : metaRequestId && type
+        ? `hospital_req_${metaRequestId}_${String(type).toUpperCase()}_IN_APP`
+        : undefined;
 
   await createNotification({
     userId,

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import {
   getEmergencyCard,
   upsertEmergencyCard,
+  verifyEmergencyCardByToken,
 } from "../services/emergencyCard.service";
 import { handleRouteError } from "../utils/errors";
 import { requireUser, resolveTargetUserId } from "../utils/ownership";
@@ -31,6 +32,23 @@ export const upsertMine = async (req: Request, res: Response) => {
       res,
       await upsertEmergencyCard(userId, req.body || {}),
       "Emergency card saved"
+    );
+  } catch (error) {
+    handleRouteError(error, res);
+  }
+};
+
+/** Public — opaque card token only (no auth). */
+export const verifyPublic = async (req: Request, res: Response) => {
+  try {
+    const token = String(req.params.token || "");
+    ok(
+      res,
+      await verifyEmergencyCardByToken(token, {
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent") || undefined,
+      }),
+      "Health ID verified"
     );
   } catch (error) {
     handleRouteError(error, res);

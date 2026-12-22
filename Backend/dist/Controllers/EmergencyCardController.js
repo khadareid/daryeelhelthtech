@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.upsertMine = exports.getMine = void 0;
+exports.verifyPublic = exports.upsertMine = exports.getMine = void 0;
 const emergencyCard_service_1 = require("../services/emergencyCard.service");
 const errors_1 = require("../utils/errors");
 const ownership_1 = require("../utils/ownership");
@@ -37,3 +37,17 @@ const upsertMine = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
     }
 });
 exports.upsertMine = upsertMine;
+/** Public — opaque card token only (no auth). */
+const verifyPublic = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const token = String(req.params.token || "");
+        (0, response_1.ok)(res, yield (0, emergencyCard_service_1.verifyEmergencyCardByToken)(token, {
+            ipAddress: req.ip,
+            userAgent: req.get("user-agent") || undefined,
+        }), "Health ID verified");
+    }
+    catch (error) {
+        (0, errors_1.handleRouteError)(error, res);
+    }
+});
+exports.verifyPublic = verifyPublic;

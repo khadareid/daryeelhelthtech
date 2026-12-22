@@ -194,16 +194,32 @@ export async function requestIdentityVerification(opts: {
 
   await createNotification({
     userId: outcome.patient.userid,
-    title: "Identity verification code",
-    body: `🏥 DARYEEL HEALTH\n\nYour identity verification code is ${plainCode}.\nIt expires in ${identityExpiryMinutes()} minutes.\nShare it only with your hospital staff to confirm your Health ID.`,
+    title: "Your 4-digit verification code",
+    body: [
+      `🏥 DARYEEL HEALTH`,
+      ``,
+      `Your identity verification code is: ${plainCode}`,
+      ``,
+      `This code expires in ${identityExpiryMinutes()} minutes.`,
+      `Share it only with your hospital staff to confirm your Health ID (${outcome.patient.healthId}).`,
+      ``,
+      `You can also find this code on your Dashboard.`,
+      `Do not share this code with anyone else.`,
+    ].join("\n"),
     type: "SYSTEM",
     channel: "IN_APP",
     idempotencyKey: `identity_verify_${row.id}`,
     data: {
+      kind: "IDENTITY_CODE",
+      code: plainCode,
       verificationId: row.id,
       healthId: outcome.patient.healthId,
       purpose: row.purpose,
+      codeDigits: 4,
+      expiresAt: expiresAt.toISOString(),
+      expiresInMinutes: identityExpiryMinutes(),
       brand: "DARYEEL",
+      section: "dashboard",
     },
   }).catch(() => undefined);
 
@@ -232,6 +248,77 @@ export async function requestIdentityVerification(opts: {
       role: outcome.patient.role,
     }),
   };
+}
+
+/** Patient dashboard — show active 4-digit identity codes (never exposed to SaaS). */
+export async function listMyPendingIdentityCodes(userId: string) {
+  const now = new Date();
+
+  // Expire stale pending rows opportunistically
+  await prisma.patientIdentityVerification
+    .updateMany({
+      where: {
+        userId,
+        status: IdentityVerificationStatus.PENDING,
+        expiresAt: { lt: now },
+      },
+      data: { status: IdentityVerificationStatus.EXPIRED },
+    })
+    .catch(() => undefined);
+
+  const pending = await prisma.patientIdentityVerification.findMany({
+    where: {
+      userId,
+      status: IdentityVerificationStatus.PENDING,
+      expiresAt: { gt: now },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+  });
+
+  if (!pending.length) return [];
+
+  const keys = pending.map((row) => `identity_verify_${row.id}`);
+  const notifications = await prisma.notification.findMany({
+    where: {
+      userId,
+      idempotencyKey: { in: keys },
+    },
+  });
+
+  const byKey = new Map(
+    notifications.map((n) => [String(n.idempotencyKey || ""), n])
+  );
+
+  return pending
+    .map((row) => {
+      const note = byKey.get(`identity_verify_${row.id}`);
+      const data =
+        note?.data && typeof note.data === "object" && !Array.isArray(note.data)
+          ? (note.data as Record<string, unknown>)
+          : {};
+      const codeFromData = String(data.code || "").trim();
+      const codeFromBody =
+        String(note?.body || "").match(/\b(\d{4})\b/)?.[1] || "";
+      const code = /^\d{4}$/.test(codeFromData)
+        ? codeFromData
+        : /^\d{4}$/.test(codeFromBody)
+          ? codeFromBody
+          : null;
+
+      if (!code) return null;
+
+      return {
+        verificationId: row.id,
+        healthId: row.healthId,
+        purpose: row.purpose,
+        code,
+        expiresAt: row.expiresAt.toISOString(),
+        createdAt: row.createdAt.toISOString(),
+        notificationId: note?.id || null,
+      };
+    })
+    .filter(Boolean);
 }
 
 export async function verifyIdentityCode(opts: {

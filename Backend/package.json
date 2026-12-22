@@ -13,12 +13,12 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-      "prisma:seed": "ts-node --transpile-only prisma/seed.ts",
+    "prisma:seed": "ts-node --transpile-only prisma/seed.ts",
     "seed": "npm run prisma:seed",
     "seed:cms": "ts-node --transpile-only prisma/seed-cms.ts"
   },
   "prisma": {
-     "seed": "ts-node --transpile-only prisma/seed.ts"
+    "seed": "ts-node --transpile-only prisma/seed.ts"
   },
   "keywords": [],
   "author": "",
@@ -27,6 +27,7 @@
   "dependencies": {
     "@prisma/client": "^6.11.1",
     "bcryptjs": "^3.0.2",
+    "cloudinary": "^2.12.0",
     "cors": "^2.8.5",
     "date-fns": "^4.1.0",
     "dotenv": "^17.0.1",
@@ -35,6 +36,7 @@
     "express-session": "^1.19.0",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
     "nodemailer": "^10.0.10",
     "nodemon": "^3.1.10",
     "passport": "^0.7.0",
@@ -48,6 +50,7 @@
     "@types/helmet": "^0.0.48",
     "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
     "@types/passport-google-oauth20": "^2.0.17",
     "jest": "^30.5.2",
     "prisma": "^6.11.1",

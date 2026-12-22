@@ -104,3 +104,26 @@
     display: none;
   }
 }
+
+/* Digital Health ID — print both faces cleanly */
+@media print {
+  body {
+    background: white !important;
+  }
+
+  header,
+  nav,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .health-id-card {
+    break-inside: avoid;
+  }
+
+  .health-id-card article {
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

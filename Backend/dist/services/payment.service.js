@@ -9,13 +9,14 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updatePayment = exports.createPayment = exports.getPayment = exports.listPayments = void 0;
+exports.verifyPaymentCode = exports.updatePayment = exports.createPayment = exports.getPayment = exports.listPayments = void 0;
 const client_1 = require("@prisma/client");
 const rbac_1 = require("../helpers/middleware/rbac");
 const prisma_1 = require("../lib/prisma");
 const notification_service_1 = require("./notification.service");
 const codes_1 = require("../utils/codes");
 const ownership_1 = require("../utils/ownership");
+const paymentVerify_1 = require("../utils/paymentVerify");
 const pagination_1 = require("../utils/pagination");
 const validation_1 = require("../utils/validation");
 const listPayments = (actor, query) => __awaiter(void 0, void 0, void 0, function* () {
@@ -99,7 +100,7 @@ const getPayment = (id, actor) => __awaiter(void 0, void 0, void 0, function* ()
 });
 exports.getPayment = getPayment;
 const createPayment = (actor, body) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     const userId = (0, rbac_1.isAdminRole)(actor.role) && body.userId
         ? (0, validation_1.requireString)(body.userId, "userId")
         : actor.userId;
@@ -129,20 +130,26 @@ const createPayment = (actor, body) => __awaiter(void 0, void 0, void 0, functio
             orderBy: { createdAt: "desc" },
         });
         if (existing && !(0, rbac_1.isAdminRole)(actor.role)) {
-            return (0, exports.updatePayment)(existing.id, actor, {
-                status: body.status || client_1.PaymentStatus.PAID,
+            const updated = yield (0, exports.updatePayment)(existing.id, actor, {
                 method: body.method || client_1.PaymentMethod.MOBILE_MONEY,
                 provider: body.provider || "ZAAD",
                 transactionId: body.transactionId,
             });
+            return Object.assign(Object.assign({}, updated), { verificationCode: existing.status === client_1.PaymentStatus.PAID
+                    ? undefined
+                    : (0, paymentVerify_1.paymentVerificationCode)(existing.id) });
         }
     }
     if (amount === undefined || amount === null) {
         throw new ownership_1.HttpError(400, "amount is required");
     }
     const isFree = Number(amount) <= 0;
-    const status = (0, validation_1.parseEnum)(body.status, Object.values(client_1.PaymentStatus), "status") ||
-        (isFree ? client_1.PaymentStatus.PAID : client_1.PaymentStatus.PENDING);
+    const requestedStatus = (0, validation_1.parseEnum)(body.status, Object.values(client_1.PaymentStatus), "status");
+    const status = isFree
+        ? client_1.PaymentStatus.PAID
+        : (0, rbac_1.isAdminRole)(actor.role)
+            ? requestedStatus || client_1.PaymentStatus.PENDING
+            : client_1.PaymentStatus.PENDING;
     const payment = yield prisma_1.prisma.payment.create({
         data: {
             userId,
@@ -152,7 +159,9 @@ const createPayment = (actor, body) => __awaiter(void 0, void 0, void 0, functio
             status,
             method: (_b = (0, validation_1.parseEnum)(body.method, Object.values(client_1.PaymentMethod), "method")) !== null && _b !== void 0 ? _b : (isFree ? client_1.PaymentMethod.OTHER : null),
             transactionId: (_c = (0, validation_1.optionalString)(body.transactionId)) !== null && _c !== void 0 ? _c : null,
-            paymentReference: (0, validation_1.optionalString)(body.paymentReference) || (0, codes_1.generatePaymentReference)(),
+            paymentReference: (0, validation_1.optionalString)(body.paymentReference) ||
+                (0, paymentVerify_1.paymentReferenceFor)(appointmentId || userId) ||
+                (0, codes_1.generatePaymentReference)(),
             externalTransactionId: (_d = (0, validation_1.optionalString)(body.externalTransactionId)) !== null && _d !== void 0 ? _d : null,
             provider: (_e = (0, validation_1.optionalString)(body.provider)) !== null && _e !== void 0 ? _e : (isFree ? "FREE" : null),
             providerResponse: (_f = body.providerResponse) !== null && _f !== void 0 ? _f : undefined,
@@ -200,7 +209,29 @@ const createPayment = (actor, body) => __awaiter(void 0, void 0, void 0, functio
             data: { paymentId: payment.id, appointmentId, brand: "DARYEEL" },
         }).catch(() => undefined);
     }
-    return payment;
+    const bindingId = ((_g = payment.appointment) === null || _g === void 0 ? void 0 : _g.externalAppointmentId) ||
+        payment.appointmentId ||
+        payment.id;
+    const verificationCode = !isFree && status === client_1.PaymentStatus.PENDING
+        ? (0, paymentVerify_1.paymentVerificationCode)(bindingId)
+        : undefined;
+    if (verificationCode) {
+        yield (0, notification_service_1.createNotification)({
+            userId,
+            title: "Payment verification code",
+            body: `🏥 DARYEEL\n\nPayment reference: ${payment.paymentReference}\nVerification code: ${verificationCode}\nEnter this code to confirm payment for your booking.`,
+            type: "PAYMENT_PENDING",
+            channel: "IN_APP",
+            idempotencyKey: `${payment.id}_PAY_VERIFY_CODE`,
+            data: {
+                paymentId: payment.id,
+                appointmentId,
+                paymentReference: payment.paymentReference,
+                brand: "DARYEEL",
+            },
+        }).catch(() => undefined);
+    }
+    return Object.assign(Object.assign({}, payment), { verificationCode });
 });
 exports.createPayment = createPayment;
 const updatePayment = (id, actor, body) => __awaiter(void 0, void 0, void 0, function* () {
@@ -211,6 +242,9 @@ const updatePayment = (id, actor, body) => __awaiter(void 0, void 0, void 0, fun
     }
     const data = {};
     if (body.status !== undefined) {
+        if (!(0, rbac_1.isAdminRole)(actor.role) && String(body.status) === client_1.PaymentStatus.PAID) {
+            throw new ownership_1.HttpError(403, "Use the payment verification code to mark a visit as paid");
+        }
         const status = (0, validation_1.parseEnum)(body.status, Object.values(client_1.PaymentStatus), "status", true);
         data.status = status;
         if (status === client_1.PaymentStatus.PAID)
@@ -302,3 +336,41 @@ const updatePayment = (id, actor, body) => __awaiter(void 0, void 0, void 0, fun
     });
 });
 exports.updatePayment = updatePayment;
+const verifyPaymentCode = (id, actor, body) => __awaiter(void 0, void 0, void 0, function* () {
+    const row = yield (0, exports.getPayment)(id, actor);
+    if (row.status === client_1.PaymentStatus.PAID) {
+        throw new ownership_1.HttpError(409, "This payment is already verified");
+    }
+    const code = String(body.code || body.verificationCode || "").trim();
+    const reference = String(body.paymentReference || body.reference || "").trim();
+    if (reference) {
+        const expectedRef = row.paymentReference || (0, paymentVerify_1.paymentReferenceFor)(row.appointmentId || row.id);
+        if (!(0, paymentVerify_1.codesMatch)(String(expectedRef), reference)) {
+            throw new ownership_1.HttpError(400, "Payment reference does not match this booking");
+        }
+    }
+    const bindings = [row.id, row.appointmentId].filter(Boolean);
+    if (row.appointmentId) {
+        const appt = yield prisma_1.prisma.appointment.findUnique({
+            where: { id: row.appointmentId },
+            select: { externalAppointmentId: true, id: true },
+        });
+        if (appt === null || appt === void 0 ? void 0 : appt.externalAppointmentId)
+            bindings.push(appt.externalAppointmentId);
+        if (appt === null || appt === void 0 ? void 0 : appt.id)
+            bindings.push(appt.id);
+    }
+    const matched = bindings.some((id) => (0, paymentVerify_1.codesMatch)((0, paymentVerify_1.paymentVerificationCode)(id), code));
+    if (!matched) {
+        throw new ownership_1.HttpError(400, "Invalid payment verification code");
+    }
+    if (body.appointmentId && row.appointmentId && body.appointmentId !== row.appointmentId) {
+        throw new ownership_1.HttpError(400, "This code cannot be used for another booking");
+    }
+    return (0, exports.updatePayment)(id, Object.assign(Object.assign({}, actor), { role: client_1.Role.ADMIN }), {
+        status: client_1.PaymentStatus.PAID,
+        method: body.method || row.method || client_1.PaymentMethod.MOBILE_MONEY,
+        provider: body.provider || row.provider,
+    });
+});
+exports.verifyPaymentCode = verifyPaymentCode;
