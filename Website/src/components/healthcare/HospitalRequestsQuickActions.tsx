@@ -86,25 +86,25 @@ export function HospitalRequestsQuickActions({
   }> = [
     {
       id: "pending",
-      label: "Pending (aan la aqbalin)",
+      label: "Pending",
       value: counts.pending,
       icon: Clock3,
     },
     {
       id: "accepted",
-      label: "Accepted (aan qaatay)",
+      label: "Accepted",
       value: counts.accepted,
       icon: UserCheck,
     },
     {
       id: "rejected",
-      label: "Rejected (aan diiday)",
+      label: "Rejected",
       value: counts.rejected,
       icon: XCircle,
     },
     {
       id: "all",
-      label: "All requests",
+      label: "All",
       value: counts.all,
       icon: Send,
     },
@@ -126,8 +126,8 @@ export function HospitalRequestsQuickActions({
             Hospital requests from Daryeel SaaS
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            La soco kuwa kugu soo codsaday, kuwa aad aqbashay, kuwa aad diiday,
-            iyo dhammaan requests-ka.
+            Track requests sent to you, ones you accepted, ones you rejected, and
+            all hospital connection requests.
           </p>
         </div>
         <Button
@@ -182,11 +182,12 @@ export function HospitalRequestsQuickActions({
             {tab === "pending" ? (
               <>
                 <Link2Off className="mx-auto mb-2 h-5 w-5 text-slate-300" />
-                Ma jiraan requests pending ah. Marka hospital SaaS kaagu soo
-                codsado, halkan ayaad ka arki doontaa.
+                No pending hospital requests. When a hospital sends you a
+                connection request from Daryeel SaaS, it will appear here with
+                Accept and Reject.
               </>
             ) : (
-              "Waxba kuma jiraan qaybtan."
+              "Nothing in this section yet."
             )}
           </p>
         ) : (

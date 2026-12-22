@@ -62,6 +62,9 @@ const SAAS_EVENT_TO_TYPE: Record<string, NotificationType> = {
   REFUND_PROCESSED: NotificationType.REFUND,
   APPOINTMENT_REMINDER_24H: NotificationType.APPOINTMENT_REMINDER,
   APPOINTMENT_REMINDER_2H: NotificationType.APPOINTMENT_REMINDER,
+  HOSPITAL_PATIENT_REQUESTED: NotificationType.SYSTEM,
+  HOSPITAL_PATIENT_ACCEPTED: NotificationType.SYSTEM,
+  HOSPITAL_PATIENT_REJECTED: NotificationType.SYSTEM,
 };
 
 export function mapSaasEventToNotificationType(eventType: string): NotificationType {

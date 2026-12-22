@@ -194,8 +194,17 @@ export async function requestIdentityVerification(opts: {
 
   await createNotification({
     userId: outcome.patient.userid,
-    title: "Identity verification code",
-    body: `🏥 DARYEEL HEALTH\n\nYour identity verification code is ${plainCode}.\nIt expires in ${identityExpiryMinutes()} minutes.\nShare it only with your hospital staff to confirm your Health ID.`,
+    title: "Your 4-digit verification code",
+    body: [
+      `🏥 DARYEEL HEALTH`,
+      ``,
+      `Your identity verification code is: ${plainCode}`,
+      ``,
+      `This code expires in ${identityExpiryMinutes()} minutes.`,
+      `Share it only with your hospital staff to confirm your Health ID (${outcome.patient.healthId}).`,
+      ``,
+      `Do not share this code with anyone else.`,
+    ].join("\n"),
     type: "SYSTEM",
     channel: "IN_APP",
     idempotencyKey: `identity_verify_${row.id}`,
@@ -203,7 +212,10 @@ export async function requestIdentityVerification(opts: {
       verificationId: row.id,
       healthId: outcome.patient.healthId,
       purpose: row.purpose,
+      codeDigits: 4,
+      expiresInMinutes: identityExpiryMinutes(),
       brand: "DARYEEL",
+      section: "notifications",
     },
   }).catch(() => undefined);
 

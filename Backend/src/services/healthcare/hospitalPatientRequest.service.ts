@@ -246,25 +246,41 @@ export async function upsertHospitalPatientRequestFromSaas(payload: any) {
     : await prisma.hospitalPatientRequest.create({ data });
 
   if (!existing) {
+    const hospitalLabel = data.hospitalName || "a hospital";
+    const detailLine = [
+      data.doctorName ? `Doctor: ${data.doctorName}` : null,
+      data.department ? `Department: ${data.department}` : null,
+      data.message ? `Message: ${data.message}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    // Creates in-app notification via recordHealthcareActivity → createNotification
     await recordHealthcareActivity(
       user.userid,
       "HOSPITAL_PATIENT_REQUESTED",
-      "Hospital Booking Request",
+      "New hospital connection request",
       [
-        data.hospitalName ? `From ${data.hospitalName}` : "Hospital request",
-        data.doctorName ? `Doctor: ${data.doctorName}` : null,
-        data.department ? `Dept: ${data.department}` : null,
-        data.message || null,
+        `🏥 DARYEEL HEALTH`,
+        ``,
+        `${hospitalLabel} wants to connect with your Health ID (${data.healthId}).`,
+        detailLine || null,
+        ``,
+        `Open Quick Actions on your dashboard to Accept or Reject.`,
       ]
-        .filter(Boolean)
-        .join(" · "),
+        .filter((line) => line !== null)
+        .join("\n"),
       null,
       {
         externalRequestId,
         healthId: data.healthId,
+        hospitalName: data.hospitalName,
         status: "PENDING",
         source: "HEALTHTECH",
         brand: "DARYEEL",
+        action: "ACCEPT_OR_REJECT",
+        actions: ["ACCEPT", "REJECT"],
+        section: "quick-actions",
       }
     );
   }
