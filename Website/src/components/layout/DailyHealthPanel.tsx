@@ -106,12 +106,12 @@ function AutoStat({ label, value }: { label: string; value: string }) {
 export function DailyHealthPanel({
   soft = false,
   compact = false,
+  checkInOnly = false,
 }: {
   soft?: boolean
   compact?: boolean
+  checkInOnly?: boolean
 }) {
-  void soft
-  void compact
   const userId = useSelector((state: RootState) => state.userInfo.userId)
   const { data: today, isLoading, isError, refetch } = useGetTodayDailyHealthLogQuery()
   const { data: history } = useGetDailyHealthHistoryQuery({ limit: 7 })
@@ -251,6 +251,112 @@ export function DailyHealthPanel({
     return <SoftToday {...activity} />
   }
 
+  if (checkInOnly || compact) {
+    return (
+      <section className="space-y-4 pt-3">
+        {!checkInOnly ? (
+          <>
+            <ActivityRings
+              steps={liveSteps}
+              stepsGoal={today?.stepsGoal ?? 10000}
+              activeMinutes={liveActive}
+              water={today?.waterIntakeMl ?? (Number(water) || 0)}
+              waterGoal={today?.waterGoalMl ?? 2000}
+            />
+            <p className="text-xs text-muted-foreground">
+              Automatic activity sync is available through the Daryeel mobile
+              app.
+            </p>
+          </>
+        ) : null}
+
+        <div className="rounded-xl border border-blue-100 bg-slate-50/50 p-3 sm:p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+            Manual
+          </p>
+          <p className="mt-1 text-sm font-semibold text-brand-dark">
+            How are you feeling today?
+          </p>
+          <form onSubmit={onSubmit} className="mt-4 space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Mood">
+                <Select value={mood} onChange={setMood} options={MOODS} />
+              </Field>
+              <Field label="Sleep">
+                <Select
+                  value={sleepQuality}
+                  onChange={setSleepQuality}
+                  options={SLEEP}
+                />
+              </Field>
+              <Field label="Energy">
+                <Select
+                  value={energyLevel}
+                  onChange={setEnergyLevel}
+                  options={ENERGY}
+                />
+              </Field>
+              <Field label="Stress">
+                <Select
+                  value={stressLevel}
+                  onChange={setStressLevel}
+                  options={STRESS}
+                />
+              </Field>
+            </div>
+
+            <details className="rounded-xl border border-blue-100 bg-white p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-brand-dark">
+                Optional measurements
+              </summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Field label="Water (ml)">
+                  <Input
+                    inputMode="numeric"
+                    value={water}
+                    onChange={(e) => setWater(e.target.value)}
+                    placeholder="2000"
+                  />
+                </Field>
+                <Field label="Sleep (hours)">
+                  <Input
+                    inputMode="decimal"
+                    value={sleepHours}
+                    onChange={(e) => setSleepHours(e.target.value)}
+                    placeholder="7.5"
+                  />
+                </Field>
+                <Field label="Weight (kg)">
+                  <Input
+                    inputMode="decimal"
+                    value={weightKg}
+                    onChange={(e) => setWeightKg(e.target.value)}
+                    placeholder="70"
+                  />
+                </Field>
+                <Field label="Notes">
+                  <Input
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="How the day felt"
+                  />
+                </Field>
+              </div>
+            </details>
+
+            <Button
+              type="submit"
+              disabled={creating || updating || isLoading}
+              className="h-10 rounded-xl"
+            >
+              {creating || updating ? "Saving…" : "Save Check-in"}
+            </Button>
+          </form>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section className="space-y-4">
       <div>
@@ -258,8 +364,7 @@ export function DailyHealthPanel({
           Health Daily
         </h2>
         <p className="text-sm text-muted-foreground">
-          {dateLabel(todayKey())} · Google Health–style activity rings with
-          automatic step sync
+          {dateLabel(todayKey())} · Automatic activity + manual check-in
         </p>
       </div>
 
@@ -326,51 +431,50 @@ export function DailyHealthPanel({
 
       <Card className="border-blue-100 shadow-sm">
         <CardContent className="p-4 sm:p-5">
-          <h3 className="text-base font-semibold text-brand-dark">
-            Manual check-in (optional)
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-base font-semibold text-brand-dark">
+              Daily Check-in
+            </h3>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">
+              Manual
+            </span>
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Only how you feel, water, sleep & weight — activity numbers stay
-            automatic.
+            How are you feeling today? Activity numbers stay automatic.
           </p>
-          <form onSubmit={onSubmit} className="mt-5 space-y-6">
-            <fieldset className="space-y-3">
-              <legend className="text-xs font-semibold uppercase tracking-wide text-primary">
-                How you feel
-              </legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Mood">
-                  <Select value={mood} onChange={setMood} options={MOODS} />
-                </Field>
-                <Field label="Sleep quality">
-                  <Select
-                    value={sleepQuality}
-                    onChange={setSleepQuality}
-                    options={SLEEP}
-                  />
-                </Field>
-                <Field label="Energy">
-                  <Select
-                    value={energyLevel}
-                    onChange={setEnergyLevel}
-                    options={ENERGY}
-                  />
-                </Field>
-                <Field label="Stress">
-                  <Select
-                    value={stressLevel}
-                    onChange={setStressLevel}
-                    options={STRESS}
-                  />
-                </Field>
-              </div>
-            </fieldset>
+          <form onSubmit={onSubmit} className="mt-5 space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Mood">
+                <Select value={mood} onChange={setMood} options={MOODS} />
+              </Field>
+              <Field label="Sleep">
+                <Select
+                  value={sleepQuality}
+                  onChange={setSleepQuality}
+                  options={SLEEP}
+                />
+              </Field>
+              <Field label="Energy">
+                <Select
+                  value={energyLevel}
+                  onChange={setEnergyLevel}
+                  options={ENERGY}
+                />
+              </Field>
+              <Field label="Stress">
+                <Select
+                  value={stressLevel}
+                  onChange={setStressLevel}
+                  options={STRESS}
+                />
+              </Field>
+            </div>
 
-            <fieldset className="space-y-3">
-              <legend className="text-xs font-semibold uppercase tracking-wide text-primary">
-                Optional numbers
-              </legend>
-              <div className="grid gap-3 sm:grid-cols-2">
+            <details className="rounded-xl border border-blue-100 bg-blue-50/30 p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-brand-dark">
+                Optional measurements
+              </summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field label="Water (ml)">
                   <Input
                     inputMode="numeric"
@@ -403,14 +507,14 @@ export function DailyHealthPanel({
                   />
                 </Field>
               </div>
-            </fieldset>
+            </details>
 
             <Button
               type="submit"
               disabled={creating || updating || isLoading}
-              className="h-11 w-full sm:w-auto"
+              className="h-11 rounded-xl sm:w-auto"
             >
-              {creating || updating ? "Saving…" : "Save check-in"}
+              {creating || updating ? "Saving…" : "Save Check-in"}
             </Button>
           </form>
         </CardContent>
@@ -422,7 +526,7 @@ export function DailyHealthPanel({
             <h3 className="text-sm font-semibold text-brand-dark">Recent days</h3>
             <ul className="mt-3 divide-y divide-blue-50">
               {(history ?? []).map((log) => (
-                <li key={log.dailyhealthlogid} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                <li key={log.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                   <span className="font-medium text-brand-dark">{dateLabel(log.date)}</span>
                   <span className="text-muted-foreground">
                     {pretty(log.mood)} · {log.steps ?? 0} steps · {log.waterIntakeMl ?? 0} ml
@@ -484,20 +588,26 @@ function GoogleHealthConnectCard({
           </div>
           <div>
             <p className="font-heading text-sm font-semibold text-brand-dark">
-              {linked ? "Google Health linked" : "Link Google Health"}
+              {linked ? "Google Health linked" : "Connect Google Health"}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {linked
                 ? tracking
-                  ? "Auto-syncing steps from this device (Health Connect / Fit sensors)."
-                  : available === false
-                    ? "Sensors unavailable here — use the Daryeel mobile app for full auto sync."
-                    : "Connecting sensors…"
-                : "Connect once — steps, calories, and active minutes sync automatically like Google Health."}
+                  ? "Automatic sync is active on this device."
+                  : "Automatic activity sync is available through the Daryeel mobile app."
+                : "Connect Google Health to automatically sync your activity."}
             </p>
-            {error ? (
-              <p className="mt-1 text-xs text-amber-700">{error}</p>
-            ) : null}
+            <details className="mt-2">
+              <summary className="cursor-pointer text-xs font-semibold text-primary">
+                Learn more
+              </summary>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                {available === false
+                  ? "This browser may not expose continuous step sensors. Use the Daryeel mobile app for full automatic sync."
+                  : "Steps, active minutes, calories, and distance sync automatically when sensors are available."}
+                {error ? ` ${error}` : ""}
+              </p>
+            </details>
           </div>
         </div>
         {linked ? (
@@ -514,7 +624,7 @@ function GoogleHealthConnectCard({
         ) : (
           <Button type="button" size="sm" className="shrink-0" onClick={onConnect}>
             <Link2 className="mr-1.5 h-3.5 w-3.5" />
-            Connect automatically
+            Connect Google Health
           </Button>
         )}
       </CardContent>
@@ -542,7 +652,7 @@ function ActivityRings({
     <Card className="border-blue-100 shadow-sm">
       <CardContent className="p-4 sm:p-5">
         <p className="font-heading text-sm font-semibold text-brand-dark">
-          Today’s activity rings
+          Today&apos;s Activity
         </p>
         <div className="mt-4 grid grid-cols-3 gap-3">
           <Ring
@@ -696,9 +806,7 @@ function ActivityBoard({
           Goal {stepsGoal.toLocaleString()} · {stepPct}%
         </p>
         <p className="mt-1 text-center text-[11px] text-white/70">
-          {auto
-            ? "Auto-synced from Google Health sensors"
-            : "Link Google Health above — or use the Daryeel app"}
+          {auto ? "Automatic" : "Manual / standby"}
         </p>
       </div>
 
@@ -753,8 +861,8 @@ function ActivityBoard({
             title="Active"
             value={String(activeMinutes)}
             unit="Minutes"
-            accent="text-violet-600"
-            bubble="bg-violet-50 text-violet-600"
+            accent="text-sky-700"
+            bubble="bg-sky-50 text-sky-700"
           />
           <ActivityTile
             icon={Smile}
@@ -856,7 +964,6 @@ function LogDetails({ log }: { log: DailyHealthLog }) {
     ["Pain", pretty(log.painLevel)],
     ["Distance", log.distanceKm ? `${log.distanceKm} km` : "—"],
     ["Active minutes", String(log.activeMinutes ?? 0)],
-    ["Calories eaten", String(log.caloriesIntake ?? 0)],
     ["Calories burned", String(log.caloriesBurned ?? 0)],
     ["Weight", log.weightKg ? `${log.weightKg} kg` : "—"],
     ["Hydration", pretty(log.hydrationStatus)],

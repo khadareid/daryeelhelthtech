@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { Eye, FileText, Plus, Save, Search, Trash2, Users } from "lucide-react"
 import { toast } from "sonner"
+import { ImageUpload } from "@/components/common/ImageUpload"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -744,13 +745,16 @@ export default function AdminCms() {
                 value={memberDraft.phone || ""}
                 onChange={(v) => setMemberDraft((d) => ({ ...d, phone: v }))}
               />
-              <Field
-                label="Photo URL"
-                value={memberDraft.photoUrl || ""}
-                onChange={(v) =>
-                  setMemberDraft((d) => ({ ...d, photoUrl: v }))
-                }
-              />
+              <div className="sm:col-span-2">
+                <ImageUpload
+                  label="Photo"
+                  value={memberDraft.photoUrl || ""}
+                  folder="team"
+                  onChange={(url) =>
+                    setMemberDraft((d) => ({ ...d, photoUrl: url }))
+                  }
+                />
+              </div>
               <Field
                 label="Expertise (comma separated)"
                 value={
