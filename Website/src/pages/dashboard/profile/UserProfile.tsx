@@ -25,6 +25,7 @@ import {
 import { setUser } from "@/Redex/service/auth/Userinfo"
 import { PatientIdCard } from "@/components/common/PatientIdCard"
 import { HospitalRequestsQuickActions } from "@/components/healthcare/HospitalRequestsQuickActions"
+import { MyDoctorSection } from "@/components/healthcare/MyDoctorSection"
 import { BloodTypeEnum } from "@/Redex/types/Types"
 import { useGetMedicalProfileQuery, useUpsertMedicalProfileMutation } from "@/Redex/service/health/HealthApi"
 import { BLOOD_TYPE_OPTIONS, enumLabel, GENDER_OPTIONS } from "@/lib/enums"
@@ -206,9 +207,15 @@ export default function UserProfile() {
         </CardContent>
       </Card>
 
-      <PatientIdCard healthId={profile.healthId} />
+      <PatientIdCard
+        healthId={profile.healthId}
+        fullName={profile.fullName}
+        dateOfBirth={profile.dateOfBirth}
+        bloodGroup={medical?.bloodType}
+      />
 
       <HospitalRequestsQuickActions />
+      <MyDoctorSection className="mt-4" />
 
       <Tabs defaultValue="account">
         <TabsList className="w-full justify-start overflow-x-auto">

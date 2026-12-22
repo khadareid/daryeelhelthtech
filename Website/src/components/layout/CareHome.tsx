@@ -41,54 +41,15 @@ function initials(name?: string) {
 }
 
 const SERVICES = [
-  {
-    title: "Hospitals",
-    desc: "Find & book",
-    icon: Hospital,
-    to: "/dashboard?section=hospitals",
-  },
-  {
-    title: "My Visits",
-    desc: "Hospital & doctors",
-    icon: Calendar,
-    to: "/dashboard?section=healthcare",
-  },
-  {
-    title: "Doctors",
-    desc: "Book a clinician",
-    icon: Stethoscope,
-    to: "/dashboard?section=doctors",
-  },
-  {
-    title: "Vitals",
-    desc: "Log BP & HR",
-    icon: Activity,
-    to: "/dashboard?section=vitals",
-  },
-  {
-    title: "Health",
-    desc: "Daily log",
-    icon: HeartPulse,
-    to: "/dashboard?section=health",
-  },
-  {
-    title: "Payments",
-    desc: "Free or pay fee",
-    icon: Pill,
-    to: "/dashboard?section=payments",
-  },
-  {
-    title: "Records",
-    desc: "Visits, labs, docs",
-    icon: Activity,
-    to: "/dashboard?section=records",
-  },
-  {
-    title: "Emergency",
-    desc: "Card & contacts",
-    icon: ShieldAlert,
-    to: "/dashboard?section=emergency",
-  },
+  { title: "Book Hospital", desc: "Find & book", icon: Hospital, to: "/dashboard?section=book" },
+  { title: "Doctors", desc: "Daryeel clinicians", icon: Stethoscope, to: "/dashboard?section=doctors" },
+  { title: "My Bookings", desc: "Hospital & doctors", icon: Calendar, to: "/dashboard?section=healthcare" },
+  { title: "Payments", desc: "Invoices", icon: Pill, to: "/dashboard?section=payments" },
+  { title: "Daily Health", desc: "Daily log", icon: HeartPulse, to: "/dashboard?section=health" },
+  { title: "Vitals", desc: "BP & HR", icon: Activity, to: "/dashboard?section=vitals" },
+  { title: "Conditions", desc: "My Conditions", icon: HeartPulse, to: "/dashboard?section=conditions" },
+  { title: "Records", desc: "Health records", icon: Activity, to: "/dashboard?section=records" },
+  { title: "Health ID", desc: "Digital card", icon: ShieldAlert, to: "/dashboard?section=health-id" },
 ]
 
 export function CareHome({

@@ -8,7 +8,15 @@ import { recordHealthcareActivity } from "./healthcareBooking.service";
 const prisma = new PrismaClient();
 
 export function normalizeHealthId(raw: string) {
-  return String(raw || "").trim().toUpperCase();
+  const compact = String(raw || "").trim().replace(/\s+/g, "").toUpperCase();
+  // Accept DYL303544 / dyl-303544 / DYL 303544 → DYL-303544
+  if (/^DYL\d+$/i.test(compact)) {
+    return `DYL-${compact.slice(3)}`;
+  }
+  if (/^DYL-?\d+/i.test(compact)) {
+    return compact.replace(/^DYL-?/i, "DYL-");
+  }
+  return compact;
 }
 
 type HealthIdLookupMiss = {
@@ -72,6 +80,7 @@ export async function findPatientByHealthId(
     };
   }
 
+  const withoutDash = healthId.replace(/-/g, "");
   // Exact (case-insensitive) match on canonical Health ID — never create users
   const user = await prisma.user.findFirst({
     where: {
@@ -79,6 +88,8 @@ export async function findPatientByHealthId(
       OR: [
         { healthId: { equals: healthId, mode: "insensitive" } },
         { healthId },
+        // Tolerate stored IDs without dash
+        { healthId: { equals: withoutDash, mode: "insensitive" } },
       ],
     },
     select: {
@@ -108,7 +119,12 @@ export async function findPatientByHealthId(
   }
 
   const normalizedReturned = normalizeHealthId(user.healthId);
-  if (normalizedReturned !== healthId) {
+  const returnedCompact = normalizedReturned.replace(/-/g, "");
+  const queryCompact = healthId.replace(/-/g, "");
+  if (
+    normalizedReturned !== healthId &&
+    returnedCompact !== queryCompact
+  ) {
     return {
       found: false,
       patient: null,

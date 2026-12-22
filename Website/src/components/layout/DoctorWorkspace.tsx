@@ -35,6 +35,11 @@ import {
   useUpdateAppointmentMutation,
 } from "@/Redex/service/appointments/AppointmentsApi"
 import { useListPaymentsQuery } from "@/Redex/service/care/CareApi"
+import {
+  useCreateDiagnosisMutation,
+  useCreateMedicalRecordMutation,
+  useCreatePrescriptionMutation,
+} from "@/Redex/service/health/HealthApi"
 import { enumLabel } from "@/lib/enums"
 import { localPayLabel } from "@/lib/payments"
 import { cn } from "@/lib/utils"
@@ -83,6 +88,16 @@ export function DoctorWorkspace() {
     { skip: !me?.id }
   )
   const [updateAppt, { isLoading: updating }] = useUpdateAppointmentMutation()
+  const [createDx] = useCreateDiagnosisMutation()
+  const [createVisitNote] = useCreateMedicalRecordMutation()
+  const [createRx] = useCreatePrescriptionMutation()
+  const [clinical, setClinical] = useState({
+    patientUserId: "",
+    diagnosis: "",
+    notes: "",
+    medicine: "",
+    dosage: "",
+  })
   const [upsert, { isLoading: saving }] = useUpsertMyDoctorProfileMutation()
 
   const patients = useMemo(() => {
@@ -343,8 +358,112 @@ export function DoctorWorkspace() {
               Your patients
             </h2>
             <p className="text-sm text-muted-foreground">
-              People who booked visits with you — open visits to manage status.
+              People who booked visits with you. Add official diagnoses, visit
+              notes, and prescriptions — patients can view these but cannot create them.
             </p>
+            <form
+              className="grid gap-2 rounded-xl border border-blue-100 bg-brand-light/40 p-3 sm:grid-cols-2"
+              onSubmit={async (e) => {
+                e.preventDefault()
+                if (!clinical.patientUserId) {
+                  toast.error("Choose a patient")
+                  return
+                }
+                try {
+                  if (clinical.diagnosis.trim()) {
+                    await createDx({
+                      userId: clinical.patientUserId,
+                      diagnosis: clinical.diagnosis.trim(),
+                      notes: clinical.notes || undefined,
+                    }).unwrap()
+                  }
+                  if (clinical.notes.trim()) {
+                    await createVisitNote({
+                      userId: clinical.patientUserId,
+                      title: "Clinical visit note",
+                      recordType: "VISIT",
+                      recordDate: new Date().toISOString(),
+                      diagnosis: clinical.diagnosis || undefined,
+                      notes: clinical.notes,
+                      treatment: clinical.medicine
+                        ? `${clinical.medicine} ${clinical.dosage}`.trim()
+                        : undefined,
+                    }).unwrap()
+                  }
+                  if (clinical.medicine.trim()) {
+                    await createRx({
+                      userId: clinical.patientUserId,
+                      items: [
+                        {
+                          medicineName: clinical.medicine.trim(),
+                          dosage: clinical.dosage || undefined,
+                        },
+                      ],
+                    }).unwrap()
+                  }
+                  toast.success("Clinical record saved")
+                  setClinical({
+                    patientUserId: clinical.patientUserId,
+                    diagnosis: "",
+                    notes: "",
+                    medicine: "",
+                    dosage: "",
+                  })
+                } catch {
+                  toast.error("Could not save clinical record")
+                }
+              }}
+            >
+              <p className="sm:col-span-2 text-sm font-semibold text-brand-dark">
+                Add clinical information
+              </p>
+              <select
+                className="h-10 rounded-md border border-blue-100 bg-white px-3 text-sm"
+                value={clinical.patientUserId}
+                onChange={(e) =>
+                  setClinical({ ...clinical, patientUserId: e.target.value })
+                }
+              >
+                <option value="">Select patient</option>
+                {patients.map((p) => (
+                  <option key={p.userid} value={p.userid}>
+                    {p.fullName}
+                  </option>
+                ))}
+              </select>
+              <Input
+                placeholder="Diagnosis / condition"
+                value={clinical.diagnosis}
+                onChange={(e) =>
+                  setClinical({ ...clinical, diagnosis: e.target.value })
+                }
+              />
+              <Input
+                className="sm:col-span-2"
+                placeholder="Visit notes / assessment / follow-up"
+                value={clinical.notes}
+                onChange={(e) =>
+                  setClinical({ ...clinical, notes: e.target.value })
+                }
+              />
+              <Input
+                placeholder="Prescription medicine"
+                value={clinical.medicine}
+                onChange={(e) =>
+                  setClinical({ ...clinical, medicine: e.target.value })
+                }
+              />
+              <Input
+                placeholder="Dosage"
+                value={clinical.dosage}
+                onChange={(e) =>
+                  setClinical({ ...clinical, dosage: e.target.value })
+                }
+              />
+              <Button type="submit" className="sm:col-span-2" size="sm">
+                Save clinical record
+              </Button>
+            </form>
             <div className="overflow-x-auto rounded-xl border border-blue-50">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-brand-light/50 text-xs uppercase tracking-wide text-muted-foreground">

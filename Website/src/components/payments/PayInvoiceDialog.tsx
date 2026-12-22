@@ -19,6 +19,8 @@ type Props = {
     method: LocalPayMethod["method"]
     provider: string
     phone?: string
+    verificationCode?: string
+    paymentReference?: string
   }) => Promise<void>
 }
 
@@ -31,6 +33,8 @@ export function PayInvoiceDialog({
 }: Props) {
   const [methodId, setMethodId] = useState("zaad")
   const [phone, setPhone] = useState("")
+  const [verificationCode, setVerificationCode] = useState("")
+  const [paymentReference, setPaymentReference] = useState("")
 
   if (!open || !invoice) return null
 
@@ -47,6 +51,8 @@ export function PayInvoiceDialog({
       method: selected.method,
       provider: selected.provider,
       phone: phone.trim() || undefined,
+      verificationCode: verificationCode.trim() || undefined,
+      paymentReference: paymentReference.trim() || undefined,
     })
   }
 
@@ -148,6 +154,36 @@ export function PayInvoiceDialog({
               />
             </label>
           ) : null}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block space-y-1.5 text-sm">
+              <span className="font-medium text-brand-dark">
+                Payment Reference
+              </span>
+              <Input
+                placeholder="PAY-XXXXXX"
+                value={paymentReference}
+                onChange={(e) => setPaymentReference(e.target.value)}
+                autoComplete="off"
+              />
+            </label>
+            <label className="block space-y-1.5 text-sm">
+              <span className="font-medium text-brand-dark">
+                Payment Verification Code
+              </span>
+              <Input
+                placeholder="123456"
+                value={verificationCode}
+                onChange={(e) => setVerificationCode(e.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+              />
+            </label>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            After you start payment, enter the 6-digit code from your Daryeel
+            notification to confirm. Verification happens on the server.
+          </p>
         </div>
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-blue-50 px-5 py-4">

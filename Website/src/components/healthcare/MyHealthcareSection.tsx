@@ -19,6 +19,7 @@ import {
   type HealthcareAppointment,
 } from "@/Redex/service/healthcare/HealthcareApi"
 import { HospitalRequestsQuickActions } from "@/components/healthcare/HospitalRequestsQuickActions"
+import { MyDoctorSection } from "@/components/healthcare/MyDoctorSection"
 import { useCreatePaymentMutation } from "@/Redex/service/care/CareApi"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -365,6 +366,7 @@ export function MyHealthcareSection({
   return (
     <div className="space-y-5">
       <HospitalRequestsQuickActions />
+      <MyDoctorSection />
 
       {!embedded ? (
         <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">

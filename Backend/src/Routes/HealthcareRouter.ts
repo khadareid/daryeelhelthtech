@@ -21,6 +21,8 @@ import {
   revokeConsent,
   saasWebhook,
   listHospitalPatientRequests,
+  listMyDoctorAssignments,
+  requestMyDoctorChange,
 } from "../Controllers/HealthcareBookingController";
 
 const router = Router();
@@ -59,6 +61,12 @@ router.get("/activity", decodeToken, listHealthcareActivity);
 router.get("/consents", decodeToken, listConsents);
 router.post("/consents/:id/revoke", decodeToken, revokeConsent);
 
+router.get("/my-doctor", decodeToken, listMyDoctorAssignments);
+router.post(
+  "/my-doctor/:id/change-request",
+  decodeToken,
+  requestMyDoctorChange
+);
 router.get("/hospital-requests", decodeToken, listHospitalPatientRequests);
 router.post(
   "/hospital-requests/:id/respond",

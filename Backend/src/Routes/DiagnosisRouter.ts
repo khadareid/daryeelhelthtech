@@ -8,9 +8,10 @@ import {
 } from "../utils/validation";
 
 export default createOwnedRouter(prisma.diagnosis, {
+  writePolicy: "clinical",
   include: { doctor: true },
   sanitizeCreate: (body) => ({
-    doctorId: optionalString(body.doctorId) ?? null,
+    doctorId: optionalString(body.doctorId) ?? optionalString(body.clinicianId) ?? null,
     appointmentId: optionalString(body.appointmentId) ?? null,
     consultationId: optionalString(body.consultationId) ?? null,
     diagnosis: requireString(body.diagnosis, "diagnosis"),

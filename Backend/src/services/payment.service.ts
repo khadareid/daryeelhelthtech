@@ -4,6 +4,11 @@ import { prisma } from "../lib/prisma";
 import { createNotification } from "./notification.service";
 import { generatePaymentReference } from "../utils/codes";
 import { HttpError } from "../utils/ownership";
+import {
+  codesMatch,
+  paymentReferenceFor,
+  paymentVerificationCode,
+} from "../utils/paymentVerify";
 import { pageMeta, parsePagination } from "../utils/pagination";
 import {
   optionalString,
@@ -139,12 +144,18 @@ export const createPayment = async (
       orderBy: { createdAt: "desc" },
     });
     if (existing && !isAdminRole(actor.role)) {
-      return updatePayment(existing.id, actor, {
-        status: body.status || PaymentStatus.PAID,
+      const updated = await updatePayment(existing.id, actor, {
         method: body.method || PaymentMethod.MOBILE_MONEY,
         provider: body.provider || "ZAAD",
         transactionId: body.transactionId,
       });
+      return {
+        ...updated,
+        verificationCode:
+          existing.status === PaymentStatus.PAID
+            ? undefined
+            : paymentVerificationCode(existing.id),
+      };
     }
   }
 
@@ -153,9 +164,16 @@ export const createPayment = async (
   }
 
   const isFree = Number(amount) <= 0;
-  const status =
-    parseEnum(body.status, Object.values(PaymentStatus), "status") ||
-    (isFree ? PaymentStatus.PAID : PaymentStatus.PENDING);
+  const requestedStatus = parseEnum(
+    body.status,
+    Object.values(PaymentStatus),
+    "status"
+  );
+  const status = isFree
+    ? PaymentStatus.PAID
+    : isAdminRole(actor.role)
+      ? requestedStatus || PaymentStatus.PENDING
+      : PaymentStatus.PENDING;
 
   const payment = await prisma.payment.create({
     data: {
@@ -169,7 +187,9 @@ export const createPayment = async (
         (isFree ? PaymentMethod.OTHER : null),
       transactionId: optionalString(body.transactionId) ?? null,
       paymentReference:
-        optionalString(body.paymentReference) || generatePaymentReference(),
+        optionalString(body.paymentReference) ||
+        paymentReferenceFor(appointmentId || userId) ||
+        generatePaymentReference(),
       externalTransactionId:
         optionalString(body.externalTransactionId) ?? null,
       provider: optionalString(body.provider) ?? (isFree ? "FREE" : null),
@@ -219,7 +239,33 @@ export const createPayment = async (
     }).catch(() => undefined);
   }
 
-  return payment;
+  const bindingId =
+    payment.appointment?.externalAppointmentId ||
+    payment.appointmentId ||
+    payment.id;
+  const verificationCode =
+    !isFree && status === PaymentStatus.PENDING
+      ? paymentVerificationCode(bindingId)
+      : undefined;
+
+  if (verificationCode) {
+    await createNotification({
+      userId,
+      title: "Payment verification code",
+      body: `🏥 DARYEEL\n\nPayment reference: ${payment.paymentReference}\nVerification code: ${verificationCode}\nEnter this code to confirm payment for your booking.`,
+      type: "PAYMENT_PENDING",
+      channel: "IN_APP",
+      idempotencyKey: `${payment.id}_PAY_VERIFY_CODE`,
+      data: {
+        paymentId: payment.id,
+        appointmentId,
+        paymentReference: payment.paymentReference,
+        brand: "DARYEEL",
+      },
+    }).catch(() => undefined);
+  }
+
+  return { ...payment, verificationCode };
 };
 
 export const updatePayment = async (
@@ -234,6 +280,12 @@ export const updatePayment = async (
 
   const data: Prisma.PaymentUpdateInput = {};
   if (body.status !== undefined) {
+    if (!isAdminRole(actor.role) && String(body.status) === PaymentStatus.PAID) {
+      throw new HttpError(
+        403,
+        "Use the payment verification code to mark a visit as paid"
+      );
+    }
     const status = parseEnum(
       body.status,
       Object.values(PaymentStatus),
@@ -330,5 +382,55 @@ export const updatePayment = async (
         select: { userid: true, fullName: true, email: true, phone: true },
       },
     },
+  });
+};
+
+export const verifyPaymentCode = async (
+  id: string,
+  actor: { userId: string; role: Role },
+  body: Record<string, unknown>
+) => {
+  const row = await getPayment(id, actor);
+  if (row.status === PaymentStatus.PAID) {
+    throw new HttpError(409, "This payment is already verified");
+  }
+
+  const code = String(body.code || body.verificationCode || "").trim();
+  const reference = String(
+    body.paymentReference || body.reference || ""
+  ).trim();
+
+  if (reference) {
+    const expectedRef =
+      row.paymentReference || paymentReferenceFor(row.appointmentId || row.id);
+    if (!codesMatch(String(expectedRef), reference)) {
+      throw new HttpError(400, "Payment reference does not match this booking");
+    }
+  }
+
+  const bindings = [row.id, row.appointmentId].filter(Boolean) as string[];
+  if (row.appointmentId) {
+    const appt = await prisma.appointment.findUnique({
+      where: { id: row.appointmentId },
+      select: { externalAppointmentId: true, id: true },
+    });
+    if (appt?.externalAppointmentId) bindings.push(appt.externalAppointmentId);
+    if (appt?.id) bindings.push(appt.id);
+  }
+  const matched = bindings.some((id) =>
+    codesMatch(paymentVerificationCode(id), code)
+  );
+  if (!matched) {
+    throw new HttpError(400, "Invalid payment verification code");
+  }
+
+  if (body.appointmentId && row.appointmentId && body.appointmentId !== row.appointmentId) {
+    throw new HttpError(400, "This code cannot be used for another booking");
+  }
+
+  return updatePayment(id, { ...actor, role: Role.ADMIN }, {
+    status: PaymentStatus.PAID,
+    method: body.method || row.method || PaymentMethod.MOBILE_MONEY,
+    provider: body.provider || row.provider,
   });
 };

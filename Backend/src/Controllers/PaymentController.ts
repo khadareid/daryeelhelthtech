@@ -4,6 +4,7 @@ import {
   getPayment,
   listPayments,
   updatePayment,
+  verifyPaymentCode,
 } from "../services/payment.service";
 import { handleRouteError } from "../utils/errors";
 import { requireUser } from "../utils/ownership";
@@ -40,6 +41,19 @@ export const update = async (req: Request, res: Response) => {
   try {
     const user = requireUser(req);
     ok(res, await updatePayment(req.params.id, user, req.body || {}), "Updated");
+  } catch (error) {
+    handleRouteError(error, res);
+  }
+};
+
+export const verify = async (req: Request, res: Response) => {
+  try {
+    const user = requireUser(req);
+    ok(
+      res,
+      await verifyPaymentCode(req.params.id, user, req.body || {}),
+      "Payment verified"
+    );
   } catch (error) {
     handleRouteError(error, res);
   }

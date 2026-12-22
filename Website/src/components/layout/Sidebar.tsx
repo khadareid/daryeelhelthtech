@@ -152,6 +152,13 @@ const QUICK_ACTIONS: DashLink[] = [
     icon: AlertTriangle,
   },
   {
+    id: "conditions",
+    label: "My Conditions",
+    description: "What you live with",
+    to: "/dashboard?section=conditions",
+    icon: HeartPulse,
+  },
+  {
     id: "prescriptions",
     label: "Prescriptions",
     description: "Issued prescriptions",
@@ -160,8 +167,8 @@ const QUICK_ACTIONS: DashLink[] = [
   },
   {
     id: "records",
-    label: "Records",
-    description: "Medical records & documents",
+    label: "Health Records",
+    description: "Visits, labs, documents",
     to: "/dashboard?section=records",
     icon: Droplets,
   },
@@ -185,6 +192,13 @@ const QUICK_ACTIONS: DashLink[] = [
     description: "Reminders and updates",
     to: "/dashboard?section=notifications",
     icon: Bell,
+  },
+  {
+    id: "health-id",
+    label: "My Health ID",
+    description: "Digital Daryeel Health ID card",
+    to: "/dashboard?section=health-id",
+    icon: ShieldCheck,
   },
   {
     id: "profile",

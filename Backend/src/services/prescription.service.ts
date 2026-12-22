@@ -2,11 +2,7 @@ import { Prisma, Role } from "@prisma/client";
 import { isAdminRole } from "../helpers/middleware/rbac";
 import { prisma } from "../lib/prisma";
 import { generatePrescriptionNumber } from "../utils/codes";
-import {
-  assertOwnerOrAdmin,
-  getActorDoctorId,
-  HttpError,
-} from "../utils/ownership";
+import { getActorDoctorId, HttpError } from "../utils/ownership";
 import { pageMeta, parsePagination } from "../utils/pagination";
 import {
   optionalString,
@@ -102,14 +98,31 @@ export const createPrescription = async (
   actor: { userId: string; role: Role },
   body: Record<string, unknown>
 ) => {
-  const userId =
-    isAdminRole(actor.role) && body.userId
-      ? requireString(body.userId, "userId")
-      : (optionalString(body.userId) ?? actor.userId);
-
   const doctorId =
     optionalString(body.doctorId) ??
     (await getActorDoctorId(actor.userId));
+
+  if (!isAdminRole(actor.role) && !doctorId) {
+    throw new HttpError(
+      403,
+      "Only doctors or clinical staff can issue prescriptions"
+    );
+  }
+
+  const userId = requireString(body.userId, "userId");
+
+  if (!isAdminRole(actor.role) && doctorId && userId !== actor.userId) {
+    const visit = await prisma.appointment.findFirst({
+      where: { doctorId, userId },
+      select: { id: true },
+    });
+    if (!visit) {
+      throw new HttpError(
+        403,
+        "You can only prescribe for patients with a visit"
+      );
+    }
+  }
 
   const items = sanitizeItems(body.items);
 
@@ -141,9 +154,7 @@ export const updatePrescription = async (
   const row = await getPrescription(id, actor);
   const doctorId = await getActorDoctorId(actor.userId);
   const canEdit =
-    isAdminRole(actor.role) ||
-    (doctorId && row.doctorId === doctorId) ||
-    row.userId === actor.userId;
+    isAdminRole(actor.role) || (doctorId && row.doctorId === doctorId);
 
   if (!canEdit) throw new HttpError(403, "Forbidden");
 
@@ -173,8 +184,12 @@ export const deletePrescription = async (
   actor: { userId: string; role: Role }
 ) => {
   const row = await getPrescription(id, actor);
-  if (!isAdminRole(actor.role)) {
-    assertOwnerOrAdmin(row.userId, actor);
+  const doctorId = await getActorDoctorId(actor.userId);
+  if (
+    !isAdminRole(actor.role) &&
+    !(doctorId && row.doctorId === doctorId)
+  ) {
+    throw new HttpError(403, "Only the issuing clinician can delete a prescription");
   }
   return prisma.prescription.delete({ where: { id } });
 };

@@ -100,6 +100,25 @@ export const careApi = createApi({
       transformResponse: (res: ApiResponse<Payment>) => unwrapResult(res),
       invalidatesTags: [{ type: "Payments", id: "LIST" }],
     }),
+    verifyPayment: builder.mutation<
+      Payment,
+      {
+        id: string
+        code: string
+        paymentReference?: string
+        appointmentId?: string
+        method?: string
+        provider?: string
+      }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/payments/${id}/verify`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: (res: ApiResponse<Payment>) => unwrapResult(res),
+      invalidatesTags: [{ type: "Payments", id: "LIST" }],
+    }),
   }),
 })
 
@@ -112,4 +131,5 @@ export const {
   useListPaymentsQuery,
   useCreatePaymentMutation,
   useUpdatePaymentMutation,
+  useVerifyPaymentMutation,
 } = careApi

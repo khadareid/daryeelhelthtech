@@ -23,6 +23,8 @@ const PAGE_TITLES: Record<string, string> = {
   allergies: "Allergies",
   prescriptions: "Prescriptions",
   records: "Health records",
+  conditions: "My Conditions",
+  "health-id": "My Health ID",
   family: "Family",
   emergency: "Emergency",
   notifications: "Alerts",
