@@ -73,3 +73,38 @@ export const getActorDoctorId = async (userId: string) => {
   });
   return doctor?.id ?? null;
 };
+
+export const assertClinicalWriter = async (req: Request) => {
+  const user = requireUser(req);
+  if (isAdminRole(user.role)) {
+    return {
+      user,
+      doctorId: await getActorDoctorId(user.userId),
+      isAdmin: true as const,
+    };
+  }
+  const doctorId = await getActorDoctorId(user.userId);
+  if (!doctorId) {
+    throw new HttpError(
+      403,
+      "Only doctors or clinical staff can create official clinical records"
+    );
+  }
+  return { user, doctorId, isAdmin: false as const };
+};
+
+export const assertDoctorCanAccessPatient = async (
+  doctorId: string,
+  patientUserId: string
+) => {
+  const visit = await prisma.appointment.findFirst({
+    where: { doctorId, userId: patientUserId },
+    select: { id: true },
+  });
+  if (!visit) {
+    throw new HttpError(
+      403,
+      "You can only add clinical records for patients with a visit"
+    );
+  }
+};

@@ -626,6 +626,56 @@ export const saasWebhook = async (req: Request, res: Response) => {
   }
 };
 
+/** GET /healthcare/my-doctor — assigned hospital doctor(s) */
+export const listMyDoctorAssignments = async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return sendHealthcareError(
+        res,
+        new HealthcareError("Unauthorized", 401, HealthcareErrorCodes.UNAUTHORIZED),
+        "Unauthorized"
+      );
+    }
+    const { listMyDoctorAssignments: list } = await import(
+      "../services/healthcare/patientIdentity.service"
+    );
+    const rows = await list(userId);
+    return sendHealthcareSuccess(res, rows, "My doctor assignments");
+  } catch (error) {
+    return sendHealthcareError(res, error, "Failed to load My Doctor");
+  }
+};
+
+/** POST /healthcare/my-doctor/:id/change-request — does not auto-reassign */
+export const requestMyDoctorChange = async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return sendHealthcareError(
+        res,
+        new HealthcareError("Unauthorized", 401, HealthcareErrorCodes.UNAUTHORIZED),
+        "Unauthorized"
+      );
+    }
+    const { requestDoctorChange } = await import(
+      "../services/healthcare/patientIdentity.service"
+    );
+    const row = await requestDoctorChange({
+      userId,
+      assignmentId: String(req.params.id),
+      reason: req.body?.reason ? String(req.body.reason) : null,
+    });
+    return sendHealthcareSuccess(
+      res,
+      row,
+      "Doctor change requested — awaiting hospital approval"
+    );
+  } catch (error) {
+    return sendHealthcareError(res, error, "Failed to request doctor change");
+  }
+};
+
 /** GET /healthcare/hospital-requests */
 export const listHospitalPatientRequests = async (
   req: Request,

@@ -722,6 +722,7 @@ export interface Payment {
   provider?: string | null
   providerRef?: string | null
   paymentReference?: string | null
+  verificationCode?: string | null
   transactionId?: string | null
   paidAt?: string | null
   refundReason?: string | null

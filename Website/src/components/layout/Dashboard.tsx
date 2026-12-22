@@ -21,9 +21,10 @@ import {
   NotificationsSection,
   PaymentsSection,
   PrescriptionsSection,
-  RecordsSection,
   VitalsSection,
 } from "./HealthSections"
+import { HealthRecordsSection } from "@/components/healthcare/HealthRecordsSection"
+import { ConditionsSection } from "@/components/healthcare/ConditionsSection"
 import { PageLoader } from "@/components/common/PageLoader"
 import { PatientIdCard } from "@/components/common/PatientIdCard"
 import { MyVisitsSection } from "@/components/healthcare/MyVisitsSection"
@@ -114,7 +115,26 @@ export function Dashboard() {
       ) : section === "prescriptions" ? (
         <PrescriptionsSection />
       ) : section === "records" ? (
-        <RecordsSection />
+        <HealthRecordsSection />
+      ) : section === "conditions" ? (
+        <ConditionsSection />
+      ) : section === "health-id" ? (
+        <PatientIdCard
+          healthId={healthId}
+          fullName={name}
+          dateOfBirth={profile?.dateOfBirth}
+          bloodGroup={profile?.medicalProfile?.bloodType}
+          emergencyContact={
+            profile?.emergencyCard?.emergencyContactName
+              ? `${profile.emergencyCard.emergencyContactName}${
+                  profile.emergencyCard.emergencyContactPhone
+                    ? ` · ${profile.emergencyCard.emergencyContactPhone}`
+                    : ""
+                }`
+              : null
+          }
+          allergies={profile?.emergencyCard?.allergiesSummary}
+        />
       ) : section === "family" ? (
         <FamilySection />
       ) : section === "emergency" ? (

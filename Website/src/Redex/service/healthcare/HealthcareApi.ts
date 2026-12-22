@@ -441,6 +441,7 @@ export const healthcareApi = createApi({
     "HealthcareAppointments",
     "HealthcareOpd",
     "HealthcareHospitalRequests",
+    "HealthcareMyDoctor",
   ],
   endpoints: (builder) => ({
     getHospitals: builder.query<
@@ -752,6 +753,41 @@ export const healthcareApi = createApi({
       transformResponse: (res: ApiResponse<unknown>) => unwrapResult(res),
       invalidatesTags: ["HealthcareHospitalRequests"],
     }),
+
+    getMyDoctorAssignments: builder.query<
+      Array<{
+        id: string
+        healthId?: string
+        doctorName?: string | null
+        hospitalName?: string | null
+        department?: string | null
+        specialty?: string | null
+        status?: string
+        assignedAt?: string
+        reassignmentReason?: string | null
+      }>,
+      void
+    >({
+      query: () => ({
+        url: `${BASE}/my-doctor`,
+        method: "GET",
+      }),
+      transformResponse: (res: ApiResponse<any[]>) => unwrapList(res),
+      providesTags: ["HealthcareMyDoctor"],
+    }),
+
+    requestDoctorChange: builder.mutation<
+      unknown,
+      { assignmentId: string; reason?: string }
+    >({
+      query: ({ assignmentId, reason }) => ({
+        url: `${BASE}/my-doctor/${assignmentId}/change-request`,
+        method: "POST",
+        body: { reason },
+      }),
+      transformResponse: (res: ApiResponse<unknown>) => unwrapResult(res),
+      invalidatesTags: ["HealthcareMyDoctor"],
+    }),
   }),
 })
 
@@ -772,4 +808,6 @@ export const {
   useGetOpdTicketsQuery,
   useGetHospitalRequestsQuery,
   useRespondHospitalRequestMutation,
+  useGetMyDoctorAssignmentsQuery,
+  useRequestDoctorChangeMutation,
 } = healthcareApi

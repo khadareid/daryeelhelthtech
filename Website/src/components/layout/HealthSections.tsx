@@ -58,6 +58,7 @@ import {
   useCreatePaymentMutation,
   useListPaymentsQuery,
   useUpdatePaymentMutation,
+  useVerifyPaymentMutation,
 } from "@/Redex/service/care/CareApi"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { EnumSelect, FormField } from "@/components/ui/enum-select"
@@ -684,6 +685,7 @@ export function PaymentsSection() {
   })
   const [createPayment, { isLoading: paying }] = useCreatePaymentMutation()
   const [updatePayment, { isLoading: saving }] = useUpdatePaymentMutation()
+  const [verifyPayment, { isLoading: verifying }] = useVerifyPaymentMutation()
   const { data: appointments = [] } = useGetMyAppointmentsQuery({
     limit: 40,
     ...(isDoctor ? { as: "doctor" } : {}),
@@ -1037,37 +1039,50 @@ export function PaymentsSection() {
       <PayInvoiceDialog
         open={Boolean(invoice)}
         invoice={invoice}
-        busy={paying || saving}
+        busy={paying || saving || verifying}
         onClose={() => setInvoice(null)}
-        onPay={async ({ method, provider, phone }) => {
+        onPay={async ({ method, provider, phone, verificationCode, paymentReference }) => {
           if (!invoice) return
           try {
-            if (invoice.paymentId) {
-              await updatePayment({
-                id: invoice.paymentId,
-                data: {
-                  status: "PAID",
-                  method,
-                  provider,
-                  transactionId: phone,
-                },
-              }).unwrap()
-            } else {
-              await createPayment({
+            let paymentId = invoice.paymentId
+            if (!paymentId) {
+              const created = await createPayment({
                 appointmentId: invoice.appointmentId,
                 amount: invoice.amount,
                 currency: invoice.currency,
                 method,
-                status: "PAID",
                 provider,
                 transactionId: phone,
               }).unwrap()
+              paymentId = created.id
+              if (!verificationCode) {
+                toast.success(
+                  created.verificationCode
+                    ? `Reference ${created.paymentReference}. Code ${created.verificationCode}`
+                    : `Invoice ${created.paymentReference || "created"}. Enter your verification code.`
+                )
+                refetch()
+                return
+              }
             }
-            toast.success(`Paid with ${localPayLabel(provider, method)}`)
+            if (!verificationCode) {
+              toast.error("Enter the payment verification code")
+              return
+            }
+            await verifyPayment({
+              id: paymentId,
+              code: verificationCode,
+              paymentReference,
+              appointmentId: invoice.appointmentId,
+              method,
+              provider,
+            }).unwrap()
+            toast.success("Payment verified")
             setInvoice(null)
             refetch()
-          } catch {
-            toast.error("Payment failed")
+          } catch (error: unknown) {
+            const err = error as { data?: { message?: string }; message?: string }
+            toast.error(err?.data?.message || err?.message || "Payment verification failed")
           }
         }}
       />
